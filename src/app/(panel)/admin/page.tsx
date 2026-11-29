@@ -43,6 +43,8 @@ import { PantallaReporte } from "./reporte";
 import { leerConfigsReporte } from "@/lib/reporte-config";
 import { PantallaWhatsapp } from "./whatsapp";
 import { leerConfigsWhatsapp } from "@/lib/whatsapp-config";
+import { PantallaErrores, type FilaError } from "./errores";
+import { errorAbierto, listarErrores } from "@/lib/errores-lista";
 
 const PESTANAS = [
   { v: "equipo", t: "Equipo" },
@@ -58,6 +60,7 @@ const PESTANAS = [
   { v: "integraciones", t: "Integraciones GHL" },
   { v: "permisos", t: "Permisos" }, // H5: también el director con Administración
   { v: "popups", t: "Popups" }, // Fase 3 (13 nov 2026): popups al equipo, textos de la bienvenida y ranking
+  { v: "errores", t: "Errores", soloCeo: true }, // 29 nov 2026: los de la campana, con «Arreglado»
 ];
 
 type EventoEntrada = EnvioEntrada;
@@ -226,6 +229,21 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const popups = tab === "popups" ? await todas<Popup>((desde, hasta) => db().from("popups").select("*").eq("proyecto_id", proyecto.id).order("id").range(desde, hasta)) : null;
   const configsReporte = tab === "reporte" ? await leerConfigsReporte(proyecto.id) : null; // Fase C
   const configsWhatsapp = tab === "whatsapp" ? await leerConfigsWhatsapp(proyecto.id) : null; // Fase D
+  const todosErrores = sp.todos === "1";
+  const errores =
+    tab === "errores" && perfil.rol === "ceo"
+      ? (await listarErrores(proyecto.id, todosErrores)).map((e): FilaError => ({
+          id: e.id,
+          sitio: e.sitio,
+          texto: e.texto,
+          veces: e.veces,
+          primero: fechaHora(e.primero_en, proyecto),
+          ultimo: fechaHora(e.ultimo_en, proyecto),
+          estado: errorAbierto(e) ? (e.arreglado_en ? "volvio" : "abierto") : "arreglado",
+          arreglado: e.arreglado_en ? `${e.arreglado_por ?? "?"} · ${fechaHora(e.arreglado_en, proyecto)}` : null,
+          sinProyecto: e.proyecto_id === null,
+        }))
+      : null;
   const vistaWf = tab === "workflows" ? await cargarVistaWorkflows(proyecto.id, typeof sp.wf === "string" ? sp.wf : undefined, sp.editar === "1") : null;
   if (tab === "entradas") {
     const [ren, rpl, { data: pg }] = await Promise.all([
@@ -253,7 +271,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <Cabecera titulo="Administración" subtitulo={`${proyecto.nombre} · ${perfil.rol === "ceo" ? "acceso total" : "acceso de director"}`} />
       <Contenido>
         <div className="flex flex-wrap gap-1 rounded-xl border border-borde bg-panel p-1">
-          {PESTANAS.map((p) => (
+          {PESTANAS.filter((p) => !("soloCeo" in p) || perfil.rol === "ceo").map((p) => (
             <Link key={p.v} href={`/admin?tab=${p.v}`} className={`rounded-lg px-3 py-1.5 text-sm ${tab === p.v ? "bg-primario text-white" : "text-texto-2 hover:bg-panel-2"}`}>{p.t}</Link>
           ))}
         </div>
@@ -497,6 +515,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             }
           />
         )}
+
+        {tab === "errores" && errores && <PantallaErrores filas={errores} todos={todosErrores} />}
 
         {tab === "popups" && popups && (
           <Popups
