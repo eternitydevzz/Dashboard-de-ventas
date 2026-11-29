@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Bell } from "lucide-react";
 import type { AvisoCeo } from "@/lib/avisos-ceo";
 
@@ -30,6 +31,8 @@ export function CampanaAvisos({ avisos }: { avisos: AvisoCeo[] }) {
       {abierta && (
         <div className="tarjeta ventana absolute bottom-full left-0 z-50 mb-2 w-72 p-3 text-sm shadow-lg">
           {avisos.length ? <ul className="space-y-2">{avisos.map((a) => <li key={a.tipo + a.texto}>{a.texto}</li>)}</ul> : <p className="text-texto-3">Sin avisos.</p>}
+          {/* 29 nov 2026 (Cristian): el detalle y «Arreglado», en Administración → Errores */}
+          <Link href="/admin?tab=errores" onClick={() => setAbierta(false)} className="mt-3 block border-t border-borde pt-2 text-xs font-medium text-primario hover:underline">Ver todos los errores</Link>
         </div>
       )}
     </div>

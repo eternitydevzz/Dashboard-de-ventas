@@ -9,6 +9,7 @@ import { herramientaBorrarMiembro, herramientaCrearMiembro, herramientaDarDeBaja
 import { ESTADOS, herramientaAgendar, herramientaBorrar, herramientaCrearLead, herramientaEstado, herramientaEtiquetas, herramientaMover, herramientaMoverCita, herramientaNota, herramientaVenta } from "@/lib/mcp/cambiar";
 import { herramientaEnlaceGrabacion, herramientaGrabacionesPendientes, herramientaSubirTranscripcion, herramientaTranscripciones } from "@/lib/mcp/grabaciones";
 import { herramientaDuplicados, herramientaObjetivos, herramientaAgenda, herramientaBuscarLeads, herramientaFichaLead, herramientaFinanzas, herramientaFunnel, herramientaRanking } from "@/lib/mcp/lectura";
+import { herramientaErrores, herramientaMarcarArreglados } from "@/lib/mcp/errores";
 import { esError, seguro } from "@/lib/resultado";
 import { ipDe } from "@/lib/ip-envio";
 
@@ -103,6 +104,26 @@ function servidor(perfilId: string) {
       inputSchema: SALIDA,
     },
     async ({ proyecto, ...a }) => ejecutar(proyecto, () => herramientaBorrarMiembro(a))
+  );
+
+  // 29 nov 2026 (Cristian): los errores de la app (los de la campana y Admin → Errores), solo CEO
+  server.registerTool(
+    "errores",
+    {
+      description:
+        "Errores de la app de los últimos 30 días (los de la campana de avisos y Admin → Errores), solo CEO. Por defecto solo los abiertos; con todos: true, también los ya arreglados, con quién y cuándo. Un error arreglado que vuelve a pasar sale otra vez como abierto.",
+      inputSchema: { proyecto: PROYECTO, todos: z.boolean().optional().describe("true = también los arreglados.") },
+    },
+    async ({ proyecto, ...a }) => ejecutar(proyecto, () => herramientaErrores(a))
+  );
+  server.registerTool(
+    "marcar_errores_arreglados",
+    {
+      description:
+        "Marca errores como arreglados (solo CEO): se ocultan de la campana y de Admin → Errores, guardando quién y cuándo; si vuelven a pasar, salen otra vez. Usa los ids de la herramienta errores. Primero vista previa; solo lo hace con confirmar: true.",
+      inputSchema: { proyecto: PROYECTO, ids: z.array(z.string().uuid()).min(1).max(500).describe("Ids de los errores."), confirmar: CONFIRMAR },
+    },
+    async ({ proyecto, ...a }) => ejecutar(proyecto, () => herramientaMarcarArreglados(a))
   );
 
   // ---------- Fase 3: herramientas para leer (src/lib/mcp/lectura.ts) ----------

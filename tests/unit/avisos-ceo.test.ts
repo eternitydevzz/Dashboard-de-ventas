@@ -91,6 +91,15 @@ describe("avisosCeo", () => {
     expect(antes - desde).toBeGreaterThanOrEqual(86_400_000 - 1000);
     expect(antes - desde).toBeLessThanOrEqual(86_400_000 + 1000);
   });
+  it("29 nov: un error marcado como arreglado no sale; si volvió a pasar después, sí", async () => {
+    filas = {
+      errores_app: [
+        { sitio: "ghl", texto: "arreglado", veces: 6, ultimo_en: "2026-11-27T15:29:00+00:00", arreglado_en: "2026-11-28T10:00:00+00:00" },
+        { sitio: "ghl", texto: "volvió", veces: 7, ultimo_en: "2026-11-28T11:00:00+00:00", arreglado_en: "2026-11-28T10:00:00+00:00" },
+      ],
+    };
+    expect((await avisosCeo("p1")).map((a) => a.texto)).toEqual(["ghl: volvió (7 veces)"]);
+  });
   it("1.7 (9 nov): un error sin proyecto sale marcado, porque sale en todos los proyectos", async () => {
     filas = { errores_app: [{ sitio: "acción", texto: "falló", veces: 1, proyecto_id: null }, { sitio: "ghl", texto: "500", veces: 2, proyecto_id: "p1" }] };
     expect((await avisosCeo("p1")).map((a) => a.texto)).toEqual(["acción: falló (1 vez) · sin proyecto", "ghl: 500 (2 veces)"]);
