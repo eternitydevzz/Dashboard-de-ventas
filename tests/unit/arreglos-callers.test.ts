@@ -14,7 +14,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       consultas.push(c);
       const tipo = () => (c.ops.some(([o]) => o === "update") ? "update" : c.ops.some(([o]) => o === "insert") ? "insert" : "select");
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "in", "gte", "lte", "order", "range", "limit", "update", "insert", "maybeSingle", "single", "neq", "or"])
+      for (const m of ["select", "eq", "in", "gte", "lte", "order", "range", "limit", "update", "insert", "maybeSingle", "single", "neq", "or", "not"])
         q[m] = (...args: unknown[]) => {
           c.ops.push([m, args]);
           return q;
@@ -88,8 +88,9 @@ describe("F22 · guardar las marcas del guion pide permiso de sección", () => {
 
 describe("F4 · KPIs de hoy de la cola: solo de este proyecto", () => {
   it("las consultas filtran por proyecto y persona (C11: sin ventas, F6)", async () => {
-    respuesta["actividades:select"] = { data: [{ tipo: "llamada", resultado: "llamado", lead_id: "l1" }], error: null };
-    respuesta["citas:select"] = { data: null, error: null, count: 2 };
+    // 1 dic: dos lecturas (lo que pulsó la persona y lo pulsado en los leads de su cola); la misma actividad cuenta 1 vez
+    respuesta["actividades:select"] = { data: [{ id: "a1", tipo: "llamada", resultado: "llamado", lead_id: "l1" }], error: null };
+    respuesta["citas:select"] = { data: [{ id: "c1" }, { id: "c2" }], error: null };
     const k = await kpisHoyCola("p1", "u1", "2026-11-07T00:00:00.000Z");
     expect(k).toEqual({ acts: [{ tipo: "llamada", resultado: "llamado", lead_id: "l1" }], citas: 2 });
     for (const t of ["actividades", "citas"]) {
@@ -100,7 +101,7 @@ describe("F4 · KPIs de hoy de la cola: solo de este proyecto", () => {
   });
   it("las actividades se leen paginadas con orden fijo (D43: más de 1.000 en un día)", async () => {
     respuesta["actividades:select"] = { data: [], error: null };
-    respuesta["citas:select"] = { data: null, error: null, count: 0 };
+    respuesta["citas:select"] = { data: [], error: null };
     await kpisHoyCola("p1", "u1", "2026-11-07T00:00:00.000Z");
     const c = consultas.find((x) => x.tabla === "actividades")!;
     expect(c.ops).toContainEqual(["order", ["id"]]);
@@ -111,7 +112,7 @@ describe("F4 · KPIs de hoy de la cola: solo de este proyecto", () => {
     respuesta["citas:select"] = fallo;
     await expect(kpisHoyCola("p1", "u1", "2026-11-07T00:00:00.000Z")).rejects.toThrow("la base no responde");
     respuesta["actividades:select"] = fallo;
-    respuesta["citas:select"] = { data: null, error: null, count: 0 };
+    respuesta["citas:select"] = { data: [], error: null };
     await expect(kpisHoyCola("p1", "u1", "2026-11-07T00:00:00.000Z")).rejects.toThrow("la base no responde");
   });
 });

@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { borrarEscenario, como, crearEscenario, db, falla, ok, type Escenario } from "../apoyo/escenario";
 import { agendarCita, registrarLlamada } from "@/app/(panel)/leads/acciones";
+import { kpisHoyCola, llamadasHoyCola } from "@/lib/kpis-cola";
 
 let e: Escenario;
 let estrella: string;
@@ -45,5 +46,18 @@ describe("Botones de los ☆", () => {
     await falla(agendarCita(e.leads.LeadA, e.p.closerB.id, "2037-12-03T10:00", "", 4, true), /lanzamiento/);
     await db.from("leads").update({ estado_caller: "nuevo" }).eq("id", estrella);
     await falla(agendarCita(estrella, e.p.callerB.id, "2037-12-03T11:00", "", 4, true), /closer de la lista/);
+  });
+});
+
+// Cristian, 1 dic: Aitzi trabaja su cola con su cuenta de directora y «Llamadas hoy» salía 0
+describe("Llamadas hoy de la cola: cuenta lo pulsado en sus leads, lo pulse quien lo pulse", () => {
+  it("una directora marca «Wsp enviado» en un lead de la cola de callerA → la cola de callerA cuenta 1", async () => {
+    const desde = new Date(Date.now() - 60_000).toISOString();
+    const antes = llamadasHoyCola((await kpisHoyCola(e.proyecto.id, e.p.callerA.id, desde)).acts);
+    como(e, e.p.director);
+    await ok(registrarLlamada(e.leads.LeadA, "wsp_enviado", ""));
+    const k = await kpisHoyCola(e.proyecto.id, e.p.callerA.id, desde);
+    expect(llamadasHoyCola(k.acts)).toBe(antes + 1);
+    expect(k.acts.filter((a) => a.tipo === "whatsapp")).toHaveLength(1);
   });
 });

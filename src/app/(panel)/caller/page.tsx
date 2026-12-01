@@ -78,7 +78,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   // Velocidad (28 oct 2026, Cristian): solo las columnas que usa la cola (sin `datos` de GHL): 395 → 180 KB por carga
   const [leads, kpis, productos, scoring, panel, pipelines, linkAgenda, moneda] = await Promise.all([
     todas<LeadCola>((a, b) => db().from("leads").select(CAMPOS_COLA).eq("proyecto_id", proyecto.id).eq(comoCloser ? "closer_id" : "caller_id", caller.id).order("id").range(a, b)),
-    kpisHoyCola(proyecto.id, caller.id, hoy.desde!.toISOString()), // F4: solo de este proyecto
+    kpisHoyCola(proyecto.id, caller.id, hoy.desde!.toISOString(), comoCloser ? "closer_id" : "caller_id"), // F4: solo de este proyecto
     deMemoria(`productos-activos:${proyecto.id}`, () => db().from("productos").select("*").eq("proyecto_id", proyecto.id).eq("activo", true).order("orden")),
     deMemoria(`scoring:${proyecto.id}`, () => db().from("scoring_ia").select("pesos").eq("proyecto_id", proyecto.id).maybeSingle()),
     panelObjetivos(proyecto, caller), // objetivos del caller que se está viendo, su racha y el del equipo (H3-H4)
