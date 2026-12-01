@@ -278,7 +278,7 @@ export async function calcularLiquidaciones(mes: string) {
     const [f, eq, gente, citas] = await Promise.all([
       cargarFinanzas(proyecto.id),
       cargarEquipo(proyecto.id),
-      equipo(proyecto.id),
+      equipo(proyecto.id, false, true), // con los closers ocultos: cobran lo que ganaron
       todas<CitaL>((a, b) => db().from("citas").select("lead_id, closer_id, agendada_por, estado, fecha").eq("proyecto_id", proyecto.id).eq("estado", "cerrada").order("id").range(a, b)),
     ]);
     // Arreglo 10: también quien ya no está pero vendió o agendó (cobra lo que ganó ese mes)
