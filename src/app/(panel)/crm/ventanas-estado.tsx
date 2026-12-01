@@ -7,6 +7,7 @@ import { Modal } from "@/components/modal";
 import { SelectorEstrellas } from "@/components/estrellas";
 import type { Producto } from "@/lib/tipos";
 import { CamposCita } from "@/components/campos-cita";
+import { Desplegable } from "@/components/eleccion";
 import { CalendarioAgenda } from "@/components/calendario-agenda";
 import { MiniCalendario } from "@/components/mini-calendario";
 import { etiquetaEstado } from "@/lib/estados-caller";
@@ -15,8 +16,10 @@ import { etiquetaEstado } from "@/lib/estados-caller";
 // columna del CRM y al pulsar su botón en «Mis leads» o en el guion. Estrellas como hoy (Cristian, 7 nov).
 // «Llamar luego» pide cuándo con un minicalendario opcional (Cristian, 10 nov; antes, sin fechas por el punto 11).
 // Sin «Link enviado» (desaparece).
-export type DestinoConVentana = "llamar_luego" | "seguimiento" | "no_interesa" | "agendado" | "vendido";
-export const CON_VENTANA: readonly string[] = ["llamar_luego", "seguimiento", "no_interesa", "agendado", "vendido"];
+// 1 dic: + las 4 temperaturas de los ☆ (estrellas y nota) y «Agendar manual» (closer elegido + hora libre)
+export type DestinoConVentana = "llamar_luego" | "seguimiento" | "no_interesa" | "frio" | "curioso" | "interesado" | "oportunidad" | "agendado" | "agendar_manual" | "vendido";
+export const CON_VENTANA: readonly string[] = ["llamar_luego", "seguimiento", "no_interesa", "frio", "curioso", "interesado", "oportunidad", "agendado", "agendar_manual", "vendido"];
+const CON_NOTA: readonly string[] = ["llamar_luego", "seguimiento", "no_interesa", "frio", "curioso", "interesado", "oportunidad"];
 
 export function VentanaEstado({
   lead,
@@ -54,10 +57,11 @@ export function VentanaEstado({
   // Sin `action` (React vaciaría el formulario aunque falle, S4-9): lo escrito se queda si hay un error
   const datos = (e: FormEvent<HTMLFormElement>) => (e.preventDefault(), new FormData(e.currentTarget));
   const boton = (texto: string) => <button className="btn-primario w-full" disabled={guardando}>{guardando ? "Guardando…" : texto}</button>;
-  if (destino === "llamar_luego" || destino === "seguimiento" || destino === "no_interesa")
+  if (destino === "agendar_manual") return <AgendarManual lead={lead} closers={closers} guardando={guardando} onCerrar={onCerrar} guardar={guardar} />;
+  if (CON_NOTA.includes(destino))
     return (
       <Modal titulo={`${lead.nombre} → ${etiquetaEstado(destino)}`} onCerrar={onCerrar}>
-        <form className="space-y-3" onSubmit={(e) => { const fd = datos(e); void guardar(() => registrarLlamada(lead.id, destino, String(fd.get("nota") ?? ""), Number(fd.get("estrellas")), String(fd.get("llamar_en") ?? "") || undefined), `${lead.nombre} → ${etiquetaEstado(destino)}`); }}>
+        <form className="space-y-3" onSubmit={(e) => { const fd = datos(e); void guardar(() => registrarLlamada(lead.id, destino as Parameters<typeof registrarLlamada>[1], String(fd.get("nota") ?? ""), Number(fd.get("estrellas")), String(fd.get("llamar_en") ?? "") || undefined), `${lead.nombre} → ${etiquetaEstado(destino)}`); }}>
           <SelectorEstrellas quien="caller" />
           {destino === "llamar_luego" && <MiniCalendario name="llamar_en" />}
           <label className="block"><span className="etiqueta-campo">Nota (opcional)</span><textarea name="nota" rows={2} className="campo" placeholder={destino === "no_interesa" ? "Por qué no le interesa" : "Lo que te dijo, tal cual"} /></label>
@@ -86,6 +90,35 @@ export function VentanaEstado({
   return (
     <Modal titulo={`Venta a ${lead.nombre}`} onCerrar={onCerrar} ancho="max-w-lg">
       <FormVenta productos={productos} moneda={moneda} onEnviar={(fd) => void guardar(() => registrarVenta(lead.id, fd), `${lead.nombre} → Vendido`)} />
+    </Modal>
+  );
+}
+
+// «Agendar manual» de un ☆ (Cristian, 1 dic): el caller elige el closer y, en su calendario, una hora libre
+function AgendarManual({ lead, closers, guardando, onCerrar, guardar }: { lead: { id: string; nombre: string }; closers: { id: string; nombre: string }[]; guardando: boolean; onCerrar: () => void; guardar: (accion: () => Promise<unknown>, mensaje: string) => Promise<void> }) {
+  const [closer, setCloser] = useState("");
+  return (
+    <Modal titulo={`Agendar a ${lead.nombre} (manual)`} onCerrar={onCerrar}>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          void guardar(() => agendarCita(lead.id, closer, String(fd.get("fecha")), String(fd.get("nota") ?? ""), Number(fd.get("estrellas")), true), `${lead.nombre} → Agendado`);
+        }}
+      >
+        <label className="block">
+          <span className="etiqueta-campo">Closer</span>
+          <Desplegable id={`manual-closer-${lead.id}`} required className="campo" value={closer} onChange={(e) => setCloser(e.target.value)}>
+            <option value="">Elige un closer…</option>
+            {closers.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </Desplegable>
+        </label>
+        {closer && <CalendarioAgenda key={closer} leadId={lead.id} closerId={closer} />}
+        <label className="block"><span className="etiqueta-campo">Nota para el closer</span><textarea name="nota" rows={3} className="campo" placeholder="Situación, dolor, cifra…" /></label>
+        <SelectorEstrellas quien="caller" />
+        <button className="btn-primario w-full" disabled={guardando || !closer}>{guardando ? "Guardando…" : "Agendar"}</button>
+      </form>
     </Modal>
   );
 }

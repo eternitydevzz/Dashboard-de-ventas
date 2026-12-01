@@ -46,6 +46,7 @@ export function ColaCaller({
   asignados,
   callerId,
   pestana,
+  vista,
   busqueda,
   orden,
   zona,
@@ -69,6 +70,7 @@ export function ColaCaller({
   asignados: number;
   callerId: string | null; // solo para los jefes, que miran la cola de otro
   pestana: string;
+  vista: "evergreen" | "lanzamientos"; // 1 dic: la vista de la cola (Evergreen / Lanzamientos)
   busqueda: string; // R8: ?q= (el servidor ya buscó en todos los leads del caller)
   orden: OrdenCola | null;
   zona: Proyecto["zona_horaria"];
@@ -122,6 +124,7 @@ export function ColaCaller({
   const parametros = () => {
     const p = new URLSearchParams();
     if (callerId) p.set("caller", callerId);
+    p.set("vista", vista);
     p.set("columna", pestana);
     if (busqueda) p.set("q", busqueda);
     return p;

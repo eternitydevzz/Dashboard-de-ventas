@@ -16,7 +16,7 @@ import { rangoDe, porcentaje, pct, dinero, hoyEnZona, nombresCortos } from "@/li
 import { kpisHoyCola, llamadasHoyCola } from "@/lib/kpis-cola";
 import type { Pesos } from "@/lib/cualificacion";
 import { buscaCola, colaCaller, compactarRespuestas, cuentaPorEstado, leerOrden, ordenarCola } from "@/lib/cola";
-import { ESTADOS_CALLER } from "@/lib/estados-caller";
+import { ESTADOS_CALLER, columnasDe } from "@/lib/estados-caller";
 import { Cabecera, Contenido, Vacio, Avatar } from "@/components/ui";
 import type { LucideIcon } from "lucide-react";
 import { esCloser, type Lead, type Producto } from "@/lib/tipos";
@@ -25,7 +25,8 @@ import { BarraDeslizable } from "@/components/barra-deslizable";
 
 // C11 (7c.1): una pastilla por columna. «Leads» = solo los que siguen en «Leads» (Cristian, 10 nov: antes salían
 // todos y el equipo se liaba); cada estado, en su pestaña
-const FILTROS = ESTADOS_CALLER.map((e) => ({ v: e.v, t: e.t }));
+// Cristian, 1 dic: dos vistas. «Evergreen» = leads sin ☆ con las columnas de siempre; «Lanzamientos» = los ☆ con las suyas
+const filtrosDe = (lanzamientos: boolean) => ESTADOS_CALLER.filter((e) => columnasDe(lanzamientos).includes(e.v)).map((e) => ({ v: e.v, t: e.t }));
 
 // Cristian, 14 nov (Ola 2): sin `etiquetas` (la cola no las enseña)
 const CAMPOS_COLA = "id, nombre, apellido, email, telefono, pais, estado_caller, llamar_en, creado_en, respuestas, pipeline_id, lanzamiento"; // C5: + pipeline (su nombre sale en la cabecera del lead)
@@ -98,11 +99,15 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
 
   // A3-01: «Abrir lead» desde Grabaciones llega con ?lead= sin columna: la columna es la del propio lead (antes, «Leads» y otro lead)
   const pedidoSinColumna = typeof sp.lead === "string" && typeof sp.columna !== "string" ? leads.find((l) => l.id === sp.lead) : undefined;
+  // 1 dic: la vista la pide la dirección; si llega un lead sin columna, la de ese lead
+  const lanzamientos = sp.vista === "lanzamientos" || (sp.vista !== "evergreen" && !!pedidoSinColumna?.lanzamiento);
+  const FILTROS = filtrosDe(lanzamientos);
+  const deLaVista = leads.filter((l) => !!l.lanzamiento === lanzamientos);
   const filtro = typeof sp.columna === "string" && FILTROS.some((f) => f.v === sp.columna) ? sp.columna : pedidoSinColumna?.estado_caller ?? "nuevo";
   // R8: con ?q= se busca en todos los leads del caller (todas las columnas), no solo en los 300 que se ven
   const q = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
-  const cuenta = cuentaPorEstado(leads);
-  const filtrados = ordenarCola(q ? colaCaller(leads.filter((l) => buscaCola(l, q)), "todos", pesos) : colaCaller(leads, filtro, pesos), orden); // C2: antes del corte de 300
+  const cuenta = cuentaPorEstado(deLaVista);
+  const filtrados = ordenarCola(q ? colaCaller(leads.filter((l) => buscaCola(l, q)), "todos", pesos) : colaCaller(deLaVista, filtro, pesos), orden); // la búsqueda, en todos (las dos vistas) // C2: antes del corte de 300
   // Al navegador van los 300 primeros (los que se enseñan) y, si la dirección pide otro (?lead=), también ese
   const visibles = filtrados.slice(0, 300);
   const pedido = filtrados.find((l) => l.id === sp.lead);
@@ -111,7 +116,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   const closers = gente.filter(esCloser).map((g) => ({ id: g.id, nombre: g.nombre }));
   const cortos = nombresCortos(callers); // F13: dos callers con el mismo nombre se distinguen
   // A2-09: cambiar de caller (vista de jefe) conserva la columna y el orden, como las pestañas
-  const enlaceFiltro = (v: string, callerId = caller.id) => `/caller?${new URLSearchParams({ ...(jefe ? { caller: callerId } : {}), ...(filtroM ? { mercado: filtroM } : {}), columna: v, ...(orden ? { orden: orden.campo, dir: orden.dir === 1 ? "asc" : "desc" } : {}) })}`;
+  const enlaceFiltro = (v: string, callerId = caller.id, vista = lanzamientos) => `/caller?${new URLSearchParams({ ...(jefe ? { caller: callerId } : {}), ...(filtroM ? { mercado: filtroM } : {}), vista: vista ? "lanzamientos" : "evergreen", columna: v, ...(orden ? { orden: orden.campo, dir: orden.dir === 1 ? "asc" : "desc" } : {}) })}`;
 
   return (
     <>
@@ -150,6 +155,14 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
         <ColaCaller
           pestanas={
             <BarraDeslizable className="flex shrink-0 gap-1.5 border-b border-borde p-2" role="group" aria-label="Filtrar por columna">
+              {/* 1 dic (Cristian): Evergreen (sin ☆) o Lanzamientos (☆), cada una con sus columnas */}
+              <span className="flex shrink-0 gap-0.5 rounded-full border border-borde bg-panel p-0.5" role="group" aria-label="Vista">
+                {([[false, "Evergreen"], [true, "Lanzamientos ☆"]] as const).map(([v, t]) => (
+                  <Link prefetch={false} key={t} href={enlaceFiltro("nuevo", caller.id, v)} aria-pressed={lanzamientos === v} className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${lanzamientos === v ? "bg-primario-boton text-white" : "text-texto-2 hover:text-texto"}`}>
+                    {t}<span className="ml-1.5 tabular-nums opacity-80">{leads.filter((l) => !!l.lanzamiento === v).length}</span>
+                  </Link>
+                ))}
+              </span>
               {FILTROS.map((f) => (
                 <Link prefetch={false} key={f.v} href={enlaceFiltro(f.v)} aria-pressed={filtro === f.v} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold ${filtro === f.v ? "border-transparent bg-primario-suave text-primario" : "border-borde bg-panel-2 text-texto-2 hover:text-texto"}`}>
                   {f.t}<span className={`ml-1.5 rounded-full px-1.5 text-[11px] tabular-nums ${filtro === f.v ? "bg-primario-boton text-white" : "bg-panel text-texto-2"}`}>{cuenta[f.v] ?? 0}</span><CargandoColumna />
@@ -163,6 +176,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
           asignados={leads.length}
           callerId={jefe ? caller.id : null}
           pestana={filtro}
+          vista={lanzamientos ? "lanzamientos" : "evergreen"}
           busqueda={q}
           orden={orden}
           zona={zonaPersona(perfil, proyecto)}

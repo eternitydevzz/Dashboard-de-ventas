@@ -7,7 +7,7 @@ import { ESCALA_CALLER } from "@/lib/estrellas";
 
 describe("f1c · sin «No responde»", () => {
   it("11 columnas y 8 botones, sin no_responde", () => {
-    expect(ESTADOS_CALLER.map((e) => e.t)).toEqual(["Leads", "Wsp enviado", "No interesa", "Seguimiento", "Llamar luego", "Link enviado", "Agendado", "Confirma Agenda", "Reagendado", "Descartado", "Cerrados"]);
+    expect(ESTADOS_CALLER.map((e) => e.t)).toEqual(["Leads", "Wsp enviado", "Frío", "Curioso", "Interesado", "Oportunidad", "No interesa", "Seguimiento", "Llamar luego", "Link enviado", "Agendado", "Confirma Agenda", "Reagendado", "Descartado", "Cerrados"]);
     expect(BOTONES_RESULTADO).not.toContain("no_responde");
     expect(BOTONES_RESULTADO).toHaveLength(8);
   });

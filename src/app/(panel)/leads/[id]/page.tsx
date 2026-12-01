@@ -241,6 +241,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
                 guion={guion}
                 nombreLead={nombreCompleto}
                 miNombre={perfil.nombre}
+                lanzamiento={lead.lanzamiento} // 1 dic: un ☆ tiene sus botones (Frío, Curioso…)
               />
             </Seccion>
 

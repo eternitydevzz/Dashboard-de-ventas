@@ -2,9 +2,9 @@
 
 import { enlaceWsp } from "@/lib/wsp";
 import { startTransition, useState, useTransition, type ComponentProps, type ReactNode } from "react";
-import { Clock, MessageCircle, ShoppingCart, StickyNote, ScrollText, Check, Link2, FolderOpen, CircleX, Repeat, CalendarDays, CalendarCheck, Ban, type LucideIcon } from "lucide-react";
+import { Clock, MessageCircle, ShoppingCart, StickyNote, ScrollText, Check, Link2, FolderOpen, CircleX, Repeat, CalendarDays, CalendarCheck, Ban, Snowflake, Eye, Flame, Target, CalendarPlus, type LucideIcon } from "lucide-react";
 import { anadirNota, borrarNotaReciente, confirmarAgenda, deshacerResultado, registrarLlamada, registrarVenta, type PasoResultado, type ResultadoSimple } from "@/app/(panel)/leads/acciones";
-import { BOTONES_RESULTADO, ESTADOS_CALLER, colorEstado, etiquetaEstado } from "@/lib/estados-caller";
+import { BOTONES_LANZAMIENTO, BOTONES_RESULTADO, ESTADOS_CALLER, colorEstado, columnasDe, etiquetaEstado } from "@/lib/estados-caller";
 import { CON_VENTANA, VentanaEstado, type DestinoConVentana } from "@/app/(panel)/crm/ventanas-estado";
 import { Modal } from "@/components/modal";
 import { SelectorEstrellas } from "@/components/estrellas";
@@ -73,7 +73,8 @@ export function Mensajes({ error, ok }: { error: string; ok: string }) {
 }
 
 // El botón de «Link enviado» se llama «Link de agenda» (Cristian, 10 nov); el resto, como su columna
-const textoBoton = (k: string) => (k === "link_enviado" ? "Link de agenda" : etiquetaEstado(k));
+const textoBoton = (k: string) => (k === "link_enviado" ? "Link de agenda" : k === "agendar_manual" ? "Agendar manual" : etiquetaEstado(k));
+const colorBoton = (k: string) => colorEstado(k === "agendar_manual" ? "agendado" : k);
 
 // C11 (plan Callers, 7 nov): iconos de los resultados (los de la maqueta, lucide). N1: sin «No responde»
 const ICONO_RESULTADO: Record<string, LucideIcon> = {
@@ -85,8 +86,16 @@ const ICONO_RESULTADO: Record<string, LucideIcon> = {
   agendado: CalendarDays,
   confirma_agenda: CalendarCheck,
   descartado: Ban,
+  // 1 dic: botones de los leads ☆
+  frio: Snowflake,
+  curioso: Eye,
+  interesado: Flame,
+  oportunidad: Target,
+  agendar_manual: CalendarPlus,
 };
 const BOTONES = BOTONES_RESULTADO.filter((k) => ICONO_RESULTADO[k]); // solo los que tienen icono (N1: sin «No responde»)
+// Cristian, 1 dic: los leads ☆ tienen sus botones y sus columnas («Lanzamientos»)
+const botonesDe = (lanzamiento?: boolean | null): readonly string[] => (lanzamiento ? BOTONES_LANZAMIENTO : BOTONES);
 
 // Botones del lead (cola, guion y ficha completa). C11: los 9 resultados mueven el lead a su columna de «Callers»;
 // los que piden datos (estrellas, fecha) abren su ventana, la misma que al soltar en el CRM.
@@ -246,9 +255,9 @@ export function AccionesLead({
           respuestas={respuestas}
           actual={estado}
           grabador={puedeGrabar ? <BotonGrabar leadId={leadId} nombre={nombre} /> : undefined}
-          resultados={BOTONES.map((k) => {
+          resultados={botonesDe(lanzamiento).map((k) => {
             const Icono = ICONO_RESULTADO[k];
-            return { clave: k, texto: textoBoton(k), icono: <Icono className="h-4 w-4 shrink-0" style={{ color: colorEstado(k) }} /> };
+            return { clave: k, texto: textoBoton(k), icono: <Icono className="h-4 w-4 shrink-0" style={{ color: colorBoton(k) }} /> };
           })}
           onResultado={resultado}
           onVenta={productosVisibles.length ? () => setVentaAbierta(true) : undefined}
@@ -341,15 +350,15 @@ export function AccionesLead({
               Mover a
               <select className="campo w-auto py-1.5" value={estado ?? ""} onChange={(e) => e.target.value && e.target.value !== estado && resultado(e.target.value, true)}>
                 {/* «Cerrados» no se elige (lo pone el closer), pero un lead vendido lo enseña en vez de «Leads» (13 nov) */}
-                {ESTADOS_CALLER.filter((x) => x.v !== "vendido" || estado === "vendido").map((x) => <option key={x.v} value={x.v} disabled={x.v === "vendido"}>{x.t}</option>)}
+                {ESTADOS_CALLER.filter((x) => columnasDe(lanzamiento).includes(x.v) && (x.v !== "vendido" || estado === "vendido")).map((x) => <option key={x.v} value={x.v} disabled={x.v === "vendido"}>{x.t}</option>)}
               </select>
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {BOTONES.map((k) => {
+            {botonesDe(lanzamiento).map((k) => {
               const Icono = ICONO_RESULTADO[k];
               const actual = estado === k;
-              const c = colorEstado(k);
+              const c = colorBoton(k);
               return (
                 <button
                   key={k}
@@ -407,12 +416,12 @@ export function AccionesLead({
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-texto-3">¿Cómo ha ido?</div>
         <div className={`grid gap-2 ${compacto ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
-          {BOTONES.map((k) => {
+          {botonesDe(lanzamiento).map((k) => {
             const Icono = ICONO_RESULTADO[k];
             const actual = estado === k;
             return (
               <button key={k} type="button" className={`${boton} ${actual ? "border-primario bg-primario-suave text-primario" : ""}`} aria-current={actual ? "true" : undefined} onClick={() => resultado(k)}>
-                <Icono className="h-4 w-4" style={{ color: colorEstado(k) }} /> {textoBoton(k)}
+                <Icono className="h-4 w-4" style={{ color: colorBoton(k) }} /> {textoBoton(k)}
               </button>
             );
           })}

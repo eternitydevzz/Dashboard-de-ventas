@@ -8,6 +8,7 @@ import { refrescarPantalla } from "@/lib/refrescar";
 import { marcarViejo } from "@/lib/memoria";
 import { getSesion, esJefe } from "@/lib/auth";
 import { db, registrarActividad, escribir } from "@/lib/datos";
+import { exigirCloserElegible } from "@/lib/closer-elegible";
 import { fechaHora, localAIso } from "@/lib/formato";
 import { estrellasEntre } from "@/lib/estrellas";
 import { planDePagos } from "@/lib/finanzas";
@@ -64,8 +65,8 @@ const aIso = localAIso;
 // WhatsApp (suma en los dos KPIs); las dos cuentan como contacto. El resto, cambio de columna con el estado nuevo
 // (contacto = los que avanzan, punto 16). «Llamado» ya no existe.
 // N1 (Cristian, 16 nov): fuera «No responde» (sus leads vuelven a «Leads» con la migración 20261119100000)
-export type ResultadoSimple = "nuevo" | "link_enviado" | "wsp_enviado" | "no_interesa" | "seguimiento" | "llamar_luego" | "descartado" | "reagendado";
-const SIMPLES: ResultadoSimple[] = ["nuevo", "link_enviado", "wsp_enviado", "no_interesa", "seguimiento", "llamar_luego", "descartado", "reagendado"];
+export type ResultadoSimple = "nuevo" | "link_enviado" | "wsp_enviado" | "frio" | "curioso" | "interesado" | "oportunidad" | "no_interesa" | "seguimiento" | "llamar_luego" | "descartado" | "reagendado";
+const SIMPLES: ResultadoSimple[] = ["nuevo", "link_enviado", "wsp_enviado", "frio", "curioso", "interesado", "oportunidad", "no_interesa", "seguimiento", "llamar_luego", "descartado", "reagendado"];
 const DESCARTE = ["no_interesa", "descartado"];
 const CON_CITA = ["agendado", "confirma_agenda", "reagendado"]; // deshacer a estos solo si el lead tiene una cita abierta
 
@@ -223,14 +224,17 @@ export async function zonasDeAgendar() {
 // C11 (Cristian, 7 nov, punto 13): el caller vuelve a agendar a mano (fecha y hora); su closer lo pone la rotación
 // (lib/rotacion.ts), aunque se intente otro. Directores, CEO y closers eligen el closer, como siempre.
 // La cita también se crea en el calendario de GHL del closer (abajo); si GHL falla, se queda solo en la app y se avisa.
-export async function agendarCita(leadId: string, closerId: string, fechaLocal: string, nota: string, estrellas?: number) {
+// 1 dic (Cristian): `manual` = «Agendar manual» de un lead ☆: el caller elige el closer (uno de los visibles) y una hora libre.
+export async function agendarCita(leadId: string, closerId: string, fechaLocal: string, nota: string, estrellas?: number, manual = false) {
   return seguro(async () => {
     await exigirSeccion("cola", "crm", "agendas", "clientes"); // H5
     nota = notaValida(nota);
     const { lead, perfil, proyecto } = await leadPermitido(leadId);
     if (!fechaLocal) throw new ErrorUsuario("Elige fecha y hora.");
     const esCaller = perfil.rol === "caller";
-    if (esCaller) closerId = await closerDeLaRotacion(proyecto.id, lead.pais, await miMercado(proyecto.id, perfil.id)); // 13 nov: España → closers de España
+    const aMano = esCaller && manual;
+    if (aMano) await exigirCloserElegible(proyecto.id, closerId, lead.lanzamiento);
+    else if (esCaller) closerId = await closerDeLaRotacion(proyecto.id, lead.pais, await miMercado(proyecto.id, perfil.id)); // 13 nov: España → closers de España
     // El caller elige una hora libre del calendario; se vuelve a mirar al guardar (otro caller pudo cogerla antes)
     if (esCaller) {
       const libre = await closerLibreA(proyecto, closerId, new Date(aIso(fechaLocal, proyecto.zona_horaria)));
@@ -261,7 +265,7 @@ export async function agendarCita(leadId: string, closerId: string, fechaLocal: 
     if (errCita) throw new Error(`No se pudo guardar en «citas»: ${errCita.message}`);
     if (citaNueva) after(() => avisarCita(citaNueva.id, junta ? "reagendada" : "agendada")); // Fase D-3: WhatsApp al equipo
     if (!junta && citaNueva && new Date(fecha).getTime() > Date.now()) await avisarCloserAgenda({ proyectoId: proyecto.id, closerId, citaId: citaNueva.id, motivo: "nueva" });
-    if (esCaller) await sumarRotacion(proyecto.id, closerId);
+    if (esCaller && !aMano) await sumarRotacion(proyecto.id, closerId);
     // Arreglo 9: si agenda un jefe o un closer sin estrellas, no se borran las que puso el caller
     await escribir(db().from("leads").update({ estado_caller: "agendado", closer_id: closerId, llamar_en: null, ...(n !== null ? { estrellas_caller: n } : {}) }).eq("id", leadId), "leads");
     const nombreCloser = (closer as unknown as { perfiles: { nombre: string } }).perfiles.nombre;
@@ -415,3 +419,4 @@ export async function asignarDesdeFicha(leadId: string, campo: "caller_id" | "cl
     refrescar();
   });
 }
+

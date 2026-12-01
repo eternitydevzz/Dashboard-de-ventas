@@ -13,7 +13,8 @@ const DIAS = ["L", "M", "X", "J", "V", "S", "D"];
 // hueco y, al elegir uno, las horas libres del closer de la rotación (su horario y sus citas). Deja en el formulario
 // `fecha` = «AAAA-MM-DDTHH:MM» en la hora del proyecto; el servidor vuelve a comprobar que sigue libre al guardar.
 // N2: días y horas se ven en la zona de quien agenda (su «Mi perfil»).
-export function CalendarioAgenda({ leadId }: { leadId?: string }) {
+// 1 dic: con `closerId` («Agendar manual» de un ☆), las horas libres de ese closer
+export function CalendarioAgenda({ leadId, closerId }: { leadId?: string; closerId?: string }) {
   const [datos, setDatos] = useState<{ closer: string; sinHorario: boolean; dias: Dia[]; zona: string } | null>(null);
   const [error, setError] = useState("");
   const [dia, setDia] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export function CalendarioAgenda({ leadId }: { leadId?: string }) {
 
   useEffect(() => {
     let vivo = true;
-    void huecosAgendaRotacion(leadId).then(
+    void huecosAgendaRotacion(leadId, closerId).then(
       (r) => {
         if (!vivo) return;
         if (!r || typeof r !== "object") return void setFallo(true);
@@ -38,7 +39,7 @@ export function CalendarioAgenda({ leadId }: { leadId?: string }) {
     return () => {
       vivo = false;
     };
-  }, [leadId, intento]);
+  }, [leadId, closerId, intento]);
 
   const conHueco = useMemo(() => new Map((datos?.dias ?? []).map((d) => [d.ymd, d.horas])), [datos]);
   const meses = useMemo(() => [...new Set((datos?.dias ?? []).map((d) => d.ymd.slice(0, 7)))], [datos]);

@@ -10,6 +10,7 @@ import { ajustesDe, CITA_NO_OCUPA, TEXTO_MOTIVO } from "@/lib/disponibilidad";
 import { horarioValido } from "@/lib/horarios";
 import { huecosLibres } from "@/lib/huecos";
 import { closerDeLaRotacion } from "@/lib/rotacion";
+import { exigirCloserElegible } from "@/lib/closer-elegible";
 import { miMercado } from "@/lib/mercado-datos";
 import { huecosEnZona, zonaPersona } from "@/lib/zona-persona";
 
@@ -36,15 +37,17 @@ export async function consultarAgenda(fechaLocal: string, closerId: string | nul
 
 // Ventana de «Agendado» del caller (plan Callers 7c.3; Cristian, 7 nov): las horas libres del closer de la rotación
 // en los próximos 21 días, para el calendario. Se piden al abrir la ventana (no viajan con la cola).
-export async function huecosAgendaRotacion(leadId?: string) {
+// 1 dic: con `closerElegido` («Agendar manual» de un ☆) son las horas libres de ese closer, no las de la rotación
+export async function huecosAgendaRotacion(leadId?: string, closerElegido?: string) {
   return seguro(async () => {
     await exigirSeccion("cola", "crm", "agendas", "clientes");
     const { perfil, proyecto } = await getSesion();
     // 11 nov: el closer depende del país del lead (el mismo que pondrá agendarCita)
-    const { data: lead } = leadId ? await db().from("leads").select("pais").eq("id", leadId).eq("proyecto_id", proyecto.id).maybeSingle() : { data: null };
+    const { data: lead } = leadId ? await db().from("leads").select("pais, lanzamiento").eq("id", leadId).eq("proyecto_id", proyecto.id).maybeSingle() : { data: null };
+    if (closerElegido) await exigirCloserElegible(proyecto.id, closerElegido, lead?.lanzamiento as boolean | undefined);
     // 13 nov: y del mercado del caller (España → closers de España), igual que agendarCita
     const mercado = perfil.rol === "caller" ? await miMercado(proyecto.id, perfil.id) : null;
-    const closerId = await closerDeLaRotacion(proyecto.id, (lead?.pais as string | null | undefined) ?? null, mercado);
+    const closerId = closerElegido || (await closerDeLaRotacion(proyecto.id, (lead?.pais as string | null | undefined) ?? null, mercado));
     const ahora = new Date();
     const [{ data: m }, { data: citas, error }] = await Promise.all([
       db().from("miembros_proyecto").select("horario, calendario, perfiles(nombre)").eq("proyecto_id", proyecto.id).eq("perfil_id", closerId).maybeSingle(),
