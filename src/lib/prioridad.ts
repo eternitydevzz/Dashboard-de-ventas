@@ -19,6 +19,18 @@ export function puntuacion(respuestas: Respuesta[]): number {
 
 export const PUNTOS_A = 70;
 
+// Cristian, 1 dic: si gana $2,000 o más al mes («Ingresos mensuales» / «¿Cuánto generas al mes…?»), prioridad A.
+// Se mira el primer número de la respuesta: «$2,000 - $5,000» → 2000 (sí); «Menos de $2,000» → no.
+export function ganaMas2000(respuestas: Respuesta[]): boolean {
+  return respuestas.some((r) => {
+    const q = r.pregunta.toLowerCase();
+    if (!q.includes("ingresos") && !q.includes("generas al mes")) return false;
+    const a = (r.respuesta ?? "").toLowerCase();
+    const n = Number(a.match(/\d[\d.,]*/)?.[0].replace(/[.,]/g, ""));
+    return !a.startsWith("menos") && n >= 2000;
+  });
+}
+
 export function nivel(p: number): { texto: string; tono: "ok" | "aviso" | "neutro" } {
   if (p >= PUNTOS_A) return { texto: "Prioridad A", tono: "ok" };
   if (p >= 40) return { texto: "Prioridad B", tono: "aviso" };
