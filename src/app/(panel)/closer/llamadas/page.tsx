@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 import { Inbox, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { esJefe } from "@/lib/auth";
 import { exigirPagina } from "@/lib/permisos";
@@ -275,7 +276,7 @@ export default async function LlamadasPage({ searchParams }: PageProps<"/closer/
                     {(porDia.get(d) ?? []).map((c) => (
                       <li key={c.id} className={`rounded-md px-2 py-1 text-xs ${porRecuperar(c) ? "bg-mal-suave" : "bg-panel"}`}>
                         <div className="font-medium">{new Intl.DateTimeFormat("es-ES", { timeZone: zonaVer, hour: "2-digit", minute: "2-digit" }).format(new Date(c.fecha))}</div>
-                        <a href={`/leads/${c.lead_id}`} className="block truncate hover:text-primario">{nombreDe(c.leads)}</a>
+                        <a href={`/leads/${c.lead_id}`} className="block truncate hover:text-primario">{nombreDe(c.leads)}<EstrellaLanzamiento si={c.leads?.lanzamiento} /></a>
                         <Insignia tono={tonoEstado(c.estado)}>{ETIQUETA_ESTADO_CITA[c.estado]}</Insignia>
                       </li>
                     ))}
@@ -365,7 +366,7 @@ export default async function LlamadasPage({ searchParams }: PageProps<"/closer/
               {deColumna(sub).map((v) => (
                 <li key={v.id} className="relative flex flex-wrap items-center gap-4 px-4 py-3 text-sm">
                   <div className="min-w-48 flex-1">
-                    <a href={`/leads/${v.lead_id}`} className="font-medium hover:text-primario">{nombreDe(v.leads)}</a>
+                    <a href={`/leads/${v.lead_id}`} className="font-medium hover:text-primario">{nombreDe(v.leads)}</a><EstrellaLanzamiento si={v.leads?.lanzamiento} />
                     <div className="text-xs text-texto-3">{v.productos?.nombre ?? "Producto"} · vendida el {soloFecha(v.fecha, proyecto)}{jefe ? ` · ${nombrePersona(v.vendedor_id)}` : ""}{v.num_cuotas ? ` · ${v.num_cuotas} cuotas` : ""}</div>
                   </div>
                   <div className="text-right"><div className="tabular-nums">{dinero(Number(v.facturacion), proyecto)}</div><div className="text-xs text-aviso">Falta {dinero(v.pendiente, proyecto)}</div></div>
@@ -393,7 +394,7 @@ export default async function LlamadasPage({ searchParams }: PageProps<"/closer/
               <div className="flex flex-wrap items-center gap-1 text-xs text-texto-3">{c.origen === "ghl" ? origenCitaGhl(c, canales) : `Agendó ${nombrePersona(c.agendada_por)}`}{jefe && c.origen !== "ghl" && c.agendada_por && <EtiquetaMercado m={mercados[c.agendada_por]} />}</div>
             </div>
             <div className="min-w-48 flex-1">
-              <a href={`/leads/${c.lead_id}`} className="font-medium hover:text-primario">{nombreDe(c.leads)}</a>
+              <a href={`/leads/${c.lead_id}`} className="font-medium hover:text-primario">{nombreDe(c.leads)}</a><EstrellaLanzamiento si={c.leads?.lanzamiento} />
               <div className="text-xs text-texto-3">{[c.leads?.telefono, c.leads?.telefono ? nombrePais(c.leads.pais) : null, c.leads?.email].filter(Boolean).join(" · ")}</div>
               {c.nota && <div className="mt-0.5 text-xs text-texto-2">📝 {c.nota}</div>}
               {(c.estrellas_caller || c.estrellas_closer) && (

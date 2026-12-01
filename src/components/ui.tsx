@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { iniciales, pct } from "@/lib/formato";
 
-export function Cabecera({ titulo, subtitulo, acciones }: { titulo: string; subtitulo?: ReactNode; acciones?: ReactNode }) {
+export function Cabecera({ titulo, subtitulo, acciones }: { titulo: ReactNode; subtitulo?: ReactNode; acciones?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 px-4 pb-4 pt-16 sm:px-8 lg:pt-8">
       <div>

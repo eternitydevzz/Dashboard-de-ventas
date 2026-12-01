@@ -1,5 +1,6 @@
 "use client";
 
+import { EstrellaLanzamiento } from "@/components/estrellas";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, ArrowRight, RotateCw } from "lucide-react";
@@ -49,6 +50,7 @@ export function PopupLead({ leadId, nombre, onCerrar }: { leadId: string; nombre
         <p className="py-6 text-center text-sm text-texto-3">Cargando…</p>
       ) : (
         <div className="max-h-[calc(100dvh-13rem)] space-y-4 overflow-y-auto overscroll-contain pr-1 text-sm">
+          {datos.lanzamiento && <p className="flex items-center gap-1 text-xs font-medium text-texto-2"><EstrellaLanzamiento si />Lead de lanzamiento (ads)</p>}
           <Bloque titulo="Contacto">
             <Dato k="Teléfono">
               {datos.telefono ? (

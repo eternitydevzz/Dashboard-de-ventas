@@ -11,6 +11,7 @@ import { cargarEnviosLead, type EnvioFormulario } from "@/lib/formularios-lead";
 export type ResumenLead = {
   id: string;
   nombre: string;
+  lanzamiento: boolean; // 1 dic: ☆ blanca
   telefono: string | null;
   pais: string | null; // 1b: código del país o «Sin país»
   email: string | null;
@@ -30,7 +31,7 @@ export type ResumenLead = {
 // las acciones de una en una y el popup esperaba a que acabara de guardarse un movimiento. La ruta da 403 con este texto.
 export const SIN_PERMISO = "No puedes ver este lead.";
 // Solo las columnas que enseña (antes `*`, con `datos` de GHL)
-const CAMPOS = "id, nombre, apellido, telefono, pais, email, pipeline_id, etapa_id, creado_en, caller_id, closer_id, estado_caller, estrellas_caller, etiquetas, oferta, respuestas";
+const CAMPOS = "id, nombre, apellido, telefono, pais, email, pipeline_id, etapa_id, creado_en, caller_id, closer_id, estado_caller, estrellas_caller, etiquetas, oferta, respuestas, lanzamiento";
 
 export async function resumenLead(leadId: string) {
   return seguro(async (): Promise<ResumenLead> => {
@@ -60,6 +61,7 @@ export async function resumenLead(leadId: string) {
     return {
       id: lead.id,
       nombre: `${lead.nombre} ${lead.apellido ?? ""}`.trim(),
+      lanzamiento: !!lead.lanzamiento,
       telefono: lead.telefono,
       pais: lead.pais ?? null,
       email: lead.email,

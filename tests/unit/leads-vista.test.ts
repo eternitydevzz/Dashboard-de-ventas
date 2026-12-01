@@ -28,7 +28,7 @@ describe("compactar y descompactar", () => {
   const etapas = [{ id: "e1", nombre: "Grupo 2", pipeline_id: "p1", color: "#0891b2" }, { id: "e2", nombre: "Nuevos", pipeline_id: "p2", color: "#64748b" }];
   const gente = [{ id: "c1", nombre: "Lucas", rol: "caller" }, { id: "k1", nombre: "Felipe", rol: "closer" }];
   const leads = [
-    lead({ id: "a", nombre: "Ana", apellido: "Pérez", email: "ana@x.test", telefono: "+34 600 11 22 33", pais: "ES", etiquetas: ["leads whatsapp", "grupo 2"], pipeline_id: "p2", etapa_id: "e2", caller_id: "c1", closer_id: "k1", estado_caller: "agendado", fuente: "recursos", estrellas_caller: 4, oferta: "vip", respuestas: [{ pregunta: "¿Cuándo quieres empezar?", respuesta: "Ya mismo" }, { pregunta: "Perfil", respuesta: "" }] }),
+    lead({ id: "a", nombre: "Ana", apellido: "Pérez", email: "ana@x.test", telefono: "+34 600 11 22 33", pais: "ES", etiquetas: ["leads whatsapp", "grupo 2"], pipeline_id: "p2", etapa_id: "e2", caller_id: "c1", closer_id: "k1", estado_caller: "agendado", fuente: "recursos", estrellas_caller: 4, oferta: "vip", lanzamiento: true, respuestas: [{ pregunta: "¿Cuándo quieres empezar?", respuesta: "Ya mismo" }, { pregunta: "Perfil", respuesta: "" }] }),
     lead({ id: "b", etiquetas: ["leads whatsapp"], pipeline_id: "p1", etapa_id: "e1", caller_id: "fuera" }), // caller que ya no está en la lista
   ];
   const c = compactarLeads({ leads, tarjetas: [{ lead_id: "a", pipeline_id: "p1", etapa_id: "e1" }], pipelines, etapas, gente, marcas: new Map([["a", MARCA.contactado | MARCA.agendado]]) });
@@ -54,8 +54,9 @@ describe("compactar y descompactar", () => {
       etiquetas: ["leads whatsapp", "grupo 2"],
       respuestas: [{ pregunta: "¿Cuándo quieres empezar?", respuesta: "Ya mismo" }, { pregunta: "Perfil", respuesta: "" }],
       marcas: MARCA.contactado | MARCA.agendado,
+      lanzamiento: true,
     });
-    expect(d.leads[1]).toMatchObject({ nombre: "", callerId: null, tarjetas: [], marcas: 0, fuente: null });
+    expect(d.leads[1]).toMatchObject({ nombre: "", callerId: null, tarjetas: [], marcas: 0, fuente: null, lanzamiento: false });
     expect(d.pipelines).toEqual(pipelines);
     expect(d.gente).toEqual(gente);
   });

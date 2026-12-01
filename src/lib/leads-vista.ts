@@ -25,8 +25,9 @@ export type LeadDeLaBase = {
   fuente: string | null;
   estrellas_caller: number | null;
   oferta: string | null;
+  lanzamiento?: boolean;
 };
-export const CAMPOS_LEAD = "id, nombre, apellido, email, telefono, pais, etiquetas, respuestas, pipeline_id, etapa_id, caller_id, closer_id, estado_caller, creado_en, fuente, estrellas_caller, oferta";
+export const CAMPOS_LEAD = "id, nombre, apellido, email, telefono, pais, etiquetas, respuestas, pipeline_id, etapa_id, caller_id, closer_id, estado_caller, creado_en, fuente, estrellas_caller, oferta, lanzamiento";
 export type Tarjeta = { lead_id: string; pipeline_id: string; etapa_id: string | null };
 export type PipelineVista = { id: string; nombre: string };
 type EtapaVista = { id: string; nombre: string; pipeline_id: string; color: string };
@@ -68,7 +69,7 @@ export function marcasEmbudo(
 // ([pipeline, columna, pipeline, columna…]), etiquetas y respuestas (cada [pregunta, respuesta] es otra lista) como
 // posición en `listas`: miles de leads repiten la misma lista. Medido con los 4.690 leads del 14 nov (datos personales
 // tapados): props 868 → 681 KB; con el HTML pintado, 1.168 → 968 KB (comprimido, 218 → 208 KB). Lo pintado, igual.
-type LeadCompacto = [string, string, string | null, string | null, string | null, number, number, number, number, number, number, number, number, number, number, number, number, number];
+type LeadCompacto = [string, string, string | null, string | null, string | null, number, number, number, number, number, number, number, number, number, number, number, number, number, 0 | 1];
 export type LeadsCompactos = {
   pipelines: PipelineVista[];
   etapas: EtapaVista[];
@@ -97,6 +98,7 @@ export type LeadVista = {
   etiquetas: string[];
   respuestas: Respuesta[];
   marcas: number;
+  lanzamiento?: boolean; // 1 dic: ☆ blanca (en el compacto, 1 = sí)
 };
 
 export function compactarLeads(d: { leads: LeadDeLaBase[]; tarjetas: Tarjeta[]; pipelines: PipelineVista[]; etapas: EtapaVista[]; gente: PersonaVista[]; marcas: Map<string, number> }): LeadsCompactos {
@@ -147,6 +149,7 @@ export function compactarLeads(d: { leads: LeadDeLaBase[]; tarjetas: Tarjeta[]; 
     listas.pos((l.etiquetas ?? []).map(texto)),
     listas.pos((l.respuestas ?? []).map((r) => listas.pos([texto(r.pregunta), texto(r.respuesta ?? "")]))),
     d.marcas.get(l.id) ?? 0,
+    l.lanzamiento ? 1 : 0,
   ]);
   return { pipelines: d.pipelines, etapas: d.etapas, gente: d.gente, textos: textos.lista, listas: listas.lista, leads };
 }
@@ -156,7 +159,7 @@ const deDos = (l: number[]) => Array.from({ length: l.length / 2 }, (_, i) => [l
 
 export function descompactarLeads(c: LeadsCompactos): { pipelines: PipelineVista[]; etapas: EtapaVista[]; gente: PersonaVista[]; leads: LeadVista[] } {
   const id = <T extends { id: string }>(lista: T[], i: number) => (i >= 0 ? lista[i]?.id ?? null : null);
-  const leads = c.leads.map(([lid, nombre, telefono, email, pais, alta, p, e, tarjetas, caller, closer, estado, estrellas, oferta, fuente, etiquetas, respuestas, marcas]): LeadVista => ({
+  const leads = c.leads.map(([lid, nombre, telefono, email, pais, alta, p, e, tarjetas, caller, closer, estado, estrellas, oferta, fuente, etiquetas, respuestas, marcas, lanzamiento]): LeadVista => ({
     id: lid,
     nombre,
     telefono,
@@ -178,6 +181,7 @@ export function descompactarLeads(c: LeadsCompactos): { pipelines: PipelineVista
     etiquetas: c.listas[etiquetas].map((i) => c.textos[i]),
     respuestas: c.listas[respuestas].map((i) => ({ pregunta: c.textos[c.listas[i][0]], respuesta: c.textos[c.listas[i][1]] })),
     marcas,
+    lanzamiento: lanzamiento === 1,
   }));
   return { pipelines: c.pipelines, etapas: c.etapas, gente: c.gente, leads };
 }

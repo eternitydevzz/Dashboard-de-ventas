@@ -7,9 +7,9 @@ import type { Cita, Etapa, Lead, Perfil, Proyecto } from "@/lib/tipos";
 import { origenCitaGhl, type TablaCanales } from "@/lib/canal";
 
 // Datos del tablero «Closers» (Paso 0): lo usan el CRM y Agendas → Llamadas (Pre-call y Post-call).
-type LeadCita = Pick<Lead, "id" | "nombre" | "apellido" | "telefono" | "pais" | "email" | "seguimiento">;
+type LeadCita = Pick<Lead, "id" | "nombre" | "apellido" | "telefono" | "pais" | "email" | "seguimiento" | "lanzamiento">;
 export type CitaFila = Cita & { etapa_closers_id: string | null; leads: LeadCita | null };
-export type VentaFila = { id: string; lead_id: string; vendedor_id: string | null; facturacion: number; cash_collected: number; tipo_pago: string; num_cuotas: number | null; fecha: string; devuelto: number | null; pagos: { importe: number }[]; leads: { nombre: string; apellido: string } | null; productos: { nombre: string } | null };
+export type VentaFila = { id: string; lead_id: string; vendedor_id: string | null; facturacion: number; cash_collected: number; tipo_pago: string; num_cuotas: number | null; fecha: string; devuelto: number | null; pagos: { importe: number }[]; leads: { nombre: string; apellido: string; lanzamiento?: boolean } | null; productos: { nombre: string } | null };
 const NADIE = "00000000-0000-0000-0000-000000000000";
 
 // Citas de esos closers (o solo las que agendó el caller, si mira un caller) y sus ventas, con lo que falta por cobrar.
@@ -25,14 +25,14 @@ export async function cargarCitasVentas(proyectoId: string, closerIds: string[],
   const o = modo === "o" && !!agendadasPor;
   const [citasTodas, ventasTodas] = await Promise.all([
     todas<CitaFila>((a, b) => {
-      const base = db().from("citas").select("*, leads(id, nombre, apellido, telefono, pais, email, seguimiento)").eq("proyecto_id", proyectoId);
+      const base = db().from("citas").select("*, leads(id, nombre, apellido, telefono, pais, email, seguimiento, lanzamiento)").eq("proyecto_id", proyectoId);
       const deBaja = conBaja ? `,closer_id.not.in.(${equipoActivo.map((g) => g.id).join(",")})` : "";
       const deCloser = `closer_id.in.(${ids.join(",")})${conSinCloser ? `,closer_id.is.null${deBaja}` : ""}`;
       if (o) return base.or(`${deCloser},agendada_por.eq.${agendadasPor}`).order("fecha").order("id").range(a, b);
       const q = conSinCloser ? base.or(deCloser) : base.in("closer_id", ids);
       return (agendadasPor ? q.eq("agendada_por", agendadasPor) : q).order("fecha").order("id").range(a, b);
     }),
-    conVentas ? todas<VentaFila>((a, b) => db().from("ventas").select("*, pagos(importe), leads(nombre, apellido), productos(nombre)").eq("proyecto_id", proyectoId).in("vendedor_id", ids).order("id").range(a, b)) : ([] as VentaFila[]),
+    conVentas ? todas<VentaFila>((a, b) => db().from("ventas").select("*, pagos(importe), leads(nombre, apellido, lanzamiento), productos(nombre)").eq("proyecto_id", proyectoId).in("vendedor_id", ids).order("id").range(a, b)) : ([] as VentaFila[]),
   ]);
   const gente = await conBajas(equipoActivo, conBaja ? citasTodas.map((c) => c.closer_id) : []);
   const bajas = new Set(gente.filter((g) => g.baja).map((g) => g.id));
@@ -76,6 +76,7 @@ export function columnasCloser(
           estado: c.estado,
           natural: claveNatural(c, ahora),
           nombre: nombreDe(c.leads),
+          lanzamiento: !!c.leads?.lanzamiento,
           telefono: c.leads?.telefono ?? null,
           pais: c.leads?.pais ?? null,
           fechaTxt: fechaHora(c.fecha, proyecto),
@@ -89,6 +90,7 @@ export function columnasCloser(
         id: v.id,
         lead_id: v.lead_id,
         nombre: nombreDe(v.leads),
+        lanzamiento: !!v.leads?.lanzamiento,
         detalle: `${v.productos?.nombre ?? "Producto"} · vendida el ${soloFecha(v.fecha, proyecto)}${jefe ? ` · ${nombrePersona(v.vendedor_id)}` : ""}${v.num_cuotas ? ` · ${v.num_cuotas} cuotas` : ""}`,
         facturacionTxt: dinero(Number(v.facturacion), proyecto),
         faltaTxt: dinero(v.pendiente, proyecto),

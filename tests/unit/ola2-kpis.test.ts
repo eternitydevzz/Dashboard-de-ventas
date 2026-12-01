@@ -88,6 +88,7 @@ const esperado = (l: LeadDeLaBase): LeadVista => ({
   etiquetas: l.etiquetas ?? [],
   respuestas: l.respuestas ?? [],
   marcas: DATOS.marcas.get(l.id) ?? 0,
+  lanzamiento: !!l.lanzamiento,
 });
 
 describe("KPIs → Leads: menos peso con los mismos números", () => {
