@@ -175,7 +175,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
           guion={guion}
           regalos={rolGuion === "caller" ? regalosPara(miM, jefe) : undefined}
           otrosGuiones={webinar && postWebinar ? { webinar: webinar.guion, post_webinar: postWebinar.guion } : undefined}
-          miNombre={perfil.nombre}
+          miNombre={caller?.nombre || perfil.nombre} // 1 dic (Cristian): el jefe que mira la cola de Paula ve «Soy Paula», como ella
           nombresPipeline={nombresPipeline}
           puedeGrabar={tiene.has("grabaciones")}
         />
