@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { zonaPersona } from "@/lib/zona-persona";
 import { cargarGuion, rolDelGuion } from "@/lib/guiones-datos";
-import { mercadosDelProyecto, miLinkAgenda, miMoneda } from "@/lib/mercado-datos";
+import { mercadosDelProyecto, miLinkAgenda, miMercado, miMoneda } from "@/lib/mercado-datos";
+import { regalosPara } from "@/lib/regalos";
 import { entraEnMercado, mercadoValido, type Mercado } from "@/lib/mercado";
 import { EtiquetaMercado, FiltroMercado } from "@/components/mercado-equipo";
 import { Phone, CalendarCheck, CalendarDays, MessageCircle, UserCheck, Users, Trophy } from "lucide-react";
@@ -47,11 +48,12 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   const comoCloser = perfil.rol === "closer";
   // Velocidad (17 oct 2026): guion y equipo a la vez (antes, uno detrás de otro)
   const rolGuion = rolDelGuion(perfil.rol);
-  const [{ guion }, webinar, postWebinar, gente, sp, mercados] = await Promise.all([
+  const [{ guion }, webinar, postWebinar, miM, gente, sp, mercados] = await Promise.all([
     cargarGuion(proyecto.id, rolGuion), // Fase 6
     // 1 dic: pestañas «Webinars» y «Post webinar», solo en el guion del caller
     rolGuion === "caller" ? cargarGuion(proyecto.id, "caller", undefined, "webinar") : null,
     rolGuion === "caller" ? cargarGuion(proyecto.id, "caller", undefined, "post_webinar") : null,
+    rolGuion === "caller" ? miMercado(proyecto.id, perfil.id) : null, // 1 dic: los regalos de su equipo
     equipo(proyecto.id, !!perfil.es_prueba),
     searchParams,
     jefe ? mercadosDelProyecto(proyecto.id) : ({} as Record<string, Mercado>),
@@ -171,6 +173,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
           linkAgenda={linkAgenda}
           moneda={moneda}
           guion={guion}
+          regalos={rolGuion === "caller" ? regalosPara(miM, jefe) : undefined}
           otrosGuiones={webinar && postWebinar ? { webinar: webinar.guion, post_webinar: postWebinar.guion } : undefined}
           miNombre={perfil.nombre}
           nombresPipeline={nombresPipeline}
