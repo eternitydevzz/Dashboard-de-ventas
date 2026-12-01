@@ -1,4 +1,5 @@
 import "server-only";
+import { CLOSERS_OCULTOS, sinClosersOcultos } from "@/lib/closers-ocultos";
 import { enMemoria, UN_MINUTO } from "@/lib/memoria";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Perfil } from "@/lib/tipos";
@@ -76,8 +77,10 @@ export async function porTrozos<T>(
 // 1.0 (Cristian, 11 oct): los perfiles de prueba no salen en el equipo (cifras, reparto, liquidaciones,
 // Equipo y filtros); `conPrueba` los incluye, para que un perfil de prueba vea a los otros de prueba.
 // 25 oct 2026: el equipo se guarda 1 minuto en memoria (lib/memoria.ts); se borra al guardar en Equipo o Administración
-export function equipo(proyectoId: string, conPrueba = false): Promise<Perfil[]> {
-  return enMemoria(`equipo:${proyectoId}:${conPrueba}`, UN_MINUTO, () => equipoDeLaBase(proyectoId, conPrueba));
+// 1 dic 2026: sin los closers ocultos (lib/closers-ocultos.ts); `conOcultos` los deja (Finanzas: comisiones)
+export async function equipo(proyectoId: string, conPrueba = false, conOcultos = false): Promise<Perfil[]> {
+  const todos = await enMemoria(`equipo:${proyectoId}:${conPrueba}`, UN_MINUTO, () => equipoDeLaBase(proyectoId, conPrueba));
+  return conOcultos ? todos : sinClosersOcultos(todos);
 }
 
 async function equipoDeLaBase(proyectoId: string, conPrueba: boolean): Promise<Perfil[]> {
@@ -95,7 +98,7 @@ async function equipoDeLaBase(proyectoId: string, conPrueba: boolean): Promise<P
 // (las que salen en `ids`) con «(baja)» en el nombre.
 export async function conBajas(activos: Perfil[], ids: (string | null | undefined)[]): Promise<(Perfil & { baja?: true })[]> {
   const enEquipo = new Set(activos.map((a) => a.id));
-  const faltan = [...new Set(ids.filter((x): x is string => !!x && !enEquipo.has(x)))];
+  const faltan = [...new Set(ids.filter((x): x is string => !!x && !enEquipo.has(x) && !CLOSERS_OCULTOS.has(x)))];
   if (!faltan.length) return activos;
   const { data, error } = await db().from("perfiles").select("*").in("id", faltan);
   if (error) throw new Error(error.message);

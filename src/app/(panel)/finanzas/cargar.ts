@@ -9,7 +9,7 @@ export type DatosFinanzas = Awaited<ReturnType<typeof cargarPantallaFinanzas>>;
 export async function cargarPantallaFinanzas(proyecto: Proyecto) {
   const [f, gente, programados, cambio] = await Promise.all([
     cargarFinanzas(proyecto.id),
-    equipo(proyecto.id),
+    equipo(proyecto.id, false, true), // con los closers ocultos: sus ventas y comisiones siguen
     db().from("egresos_programados").select("*").eq("proyecto_id", proyecto.id).order("proxima"),
     db().from("tipos_cambio").select("por_usd").eq("proyecto_id", proyecto.id).eq("moneda", "EUR").maybeSingle(),
   ]);

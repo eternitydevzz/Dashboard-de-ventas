@@ -19,7 +19,7 @@ import { buscaCola, colaCaller, compactarRespuestas, cuentaPorEstado, leerOrden,
 import { ESTADOS_CALLER } from "@/lib/estados-caller";
 import { Cabecera, Contenido, Vacio, Avatar } from "@/components/ui";
 import type { LucideIcon } from "lucide-react";
-import type { Lead, Producto } from "@/lib/tipos";
+import { esCloser, type Lead, type Producto } from "@/lib/tipos";
 import { CargandoColumna, ColaCaller } from "./cola";
 import { BarraDeslizable } from "@/components/barra-deslizable";
 
@@ -108,7 +108,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   const pedido = filtrados.find((l) => l.id === sp.lead);
   if (pedido && !visibles.includes(pedido)) visibles.push(pedido);
   const { preguntas, filas: enviados } = compactarRespuestas(visibles); // Ola 2: cada pregunta, una vez
-  const closers = gente.filter((g) => g.rol === "closer").map((g) => ({ id: g.id, nombre: g.nombre }));
+  const closers = gente.filter(esCloser).map((g) => ({ id: g.id, nombre: g.nombre }));
   const cortos = nombresCortos(callers); // F13: dos callers con el mismo nombre se distinguen
   // A2-09: cambiar de caller (vista de jefe) conserva la columna y el orden, como las pestañas
   const enlaceFiltro = (v: string, callerId = caller.id) => `/caller?${new URLSearchParams({ ...(jefe ? { caller: callerId } : {}), ...(filtroM ? { mercado: filtroM } : {}), columna: v, ...(orden ? { orden: orden.campo, dir: orden.dir === 1 ? "asc" : "desc" } : {}) })}`;
