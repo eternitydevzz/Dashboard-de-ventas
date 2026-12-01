@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ClipboardList, Copy, Lightbulb, MessageSquare, Search, ShieldQuestion, ShoppingCart, X } from "lucide-react";
+import { ArrowRight, ClipboardList, Copy, ExternalLink, Gift, Lightbulb, MessageSquare, Search, ShieldQuestion, ShoppingCart, X } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toasts";
 import { PanelFicha, useFicha } from "@/components/ficha-cualificacion";
@@ -9,6 +9,7 @@ import { BotonRecursos } from "@/components/popup-recursos";
 import { guardarMarcasGuion } from "@/app/(panel)/guiones/acciones";
 import { TIPOS_GUION, bloquesGuion, rellenar, type Guion, type TipoGuion } from "@/lib/guiones";
 import type { Respuesta } from "@/lib/tipos";
+import type { GrupoRegalos } from "@/lib/regalos";
 
 type ResultadoGuion = { clave: string; texto: string; icono: ReactNode };
 
@@ -77,6 +78,7 @@ export function GuionLlamada({
   guion: guionBiblioteca,
   otrosGuiones,
   webinarPrimero = false,
+  regalos,
   respuestas = [],
   resultados,
   actual,
@@ -93,6 +95,7 @@ export function GuionLlamada({
   guion: Guion;
   otrosGuiones?: Record<Exclude<TipoGuion, "biblioteca">, Guion>; // 1 dic (Cristian): pestañas Biblioteca · Webinars · Post webinar (solo callers)
   webinarPrimero?: boolean; // lead de lanzamiento (☆): se abre en «Webinars»
+  regalos?: GrupoRegalos[]; // 1 dic: en «Webinars» y «Post webinar», la pestaña «Regalos» sustituye a «Objeciones»
   respuestas?: Respuesta[];
   resultados: ResultadoGuion[];
   actual?: string; // columna en la que está el lead ahora (su botón se ve marcado)
@@ -107,7 +110,10 @@ export function GuionLlamada({
   const guion = tipo !== "biblioteca" && otrosGuiones ? otrosGuiones[tipo] : guionBiblioteca;
   const [busca, setBusca] = useState("");
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [lado, setLado] = useState<"form" | "ficha" | "objeciones">("form");
+  const [lado, setLado] = useState<"form" | "ficha" | "objeciones" | "regalos">("form");
+  const conRegalos = tipo !== "biblioteca" && !!regalos?.length;
+  // La tercera pestaña es «Objeciones» en biblioteca y «Regalos» en webinars y post webinar (al cambiar de guion, se sigue en la tercera)
+  const ladoVisto = lado === "objeciones" || lado === "regalos" ? (conRegalos ? "regalos" : "objeciones") : lado;
   const [aviso, setAviso] = useState("");
   const pulsado = useRef<string | null>(null); // último resultado pulsado en esta ventana
   const ficha = useFicha(leadId);
@@ -151,7 +157,7 @@ export function GuionLlamada({
 
   const cerrar = () => void conFichaGuardada(() => (guardarMarcas(), onCerrar()));
   const tab = (v: typeof lado, t: string, Icono: typeof Search) => (
-    <button key={v} type="button" role="tab" aria-selected={lado === v} onClick={() => { setLado(v); void ficha.guardar(); }} className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-semibold ${lado === v ? "bg-primario-boton text-white shadow-[0_4px_14px_-6px_rgb(43_89_209/0.7)]" : "text-texto-2 hover:text-primario"}`}>
+    <button key={v} type="button" role="tab" aria-selected={ladoVisto === v} onClick={() => { setLado(v); void ficha.guardar(); }} className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-semibold ${ladoVisto === v ? "bg-primario-boton text-white shadow-[0_4px_14px_-6px_rgb(43_89_209/0.7)]" : "text-texto-2 hover:text-primario"}`}>
       <Icono className="h-3.5 w-3.5" /> {t}
     </button>
   );
@@ -227,9 +233,9 @@ export function GuionLlamada({
           <div className="flex gap-1 rounded-xl border border-primario/20 bg-panel p-1" role="tablist" aria-label="Ayudas del guion">
             {tab("form", "Form", MessageSquare)}
             {tab("ficha", "Cualificación", ClipboardList)}
-            {tab("objeciones", "Objeciones", ShieldQuestion)}
+            {conRegalos ? tab("regalos", "Regalos", Gift) : tab("objeciones", "Objeciones", ShieldQuestion)}
           </div>
-          {lado === "form" && (
+          {ladoVisto === "form" && (
             <div role="tabpanel">
               <p className="titulo-seccion mb-2 !text-primario">Lo que respondió en el formulario</p>
               {respuestas.length === 0 ? (
@@ -246,8 +252,31 @@ export function GuionLlamada({
               )}
             </div>
           )}
-          {lado === "ficha" && <div role="tabpanel"><PanelFicha ficha={ficha} /></div>}
-          {lado === "objeciones" && (
+          {ladoVisto === "ficha" && <div role="tabpanel"><PanelFicha ficha={ficha} /></div>}
+          {ladoVisto === "regalos" && regalos && (
+            <div role="tabpanel" className="space-y-3">
+              {regalos.map((g) => (
+                <div key={g.titulo} className="space-y-1.5">
+                  {regalos.length > 1 && <p className="titulo-seccion !text-primario">{g.titulo}</p>}
+                  {g.regalos.map((r) => (
+                    <div key={r.url} className="flex items-center gap-2 rounded-xl border border-borde bg-panel px-3 py-2">
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={r.url}>{r.nombre}</span>
+                      <button type="button" className="inline-flex items-center gap-1 rounded-lg border border-borde bg-panel-2 px-2 py-1 text-xs font-semibold text-texto-2 hover:text-texto" aria-label={`Copiar el link de ${r.nombre}`} onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(r.url);
+                          toast(`Link de ${r.nombre} copiado`);
+                        } catch {
+                          toast(`No se pudo copiar. Cópialo a mano: ${r.url}`, "error");
+                        }
+                      }}><Copy className="h-3.5 w-3.5" /> Copiar</button>
+                      <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-borde bg-panel-2 px-2 py-1 text-xs font-semibold text-primario hover:underline" aria-label={`Abrir ${r.nombre}`}><ExternalLink className="h-3.5 w-3.5" /> Abrir</a>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          {ladoVisto === "objeciones" && (
             <div role="tabpanel" className="space-y-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-3" />

@@ -105,6 +105,7 @@ export function AccionesLead({
   compacto = false,
   guion,
   otrosGuiones,
+  regalos,
   lanzamiento,
   nombreLead = "",
   miNombre = "",
@@ -132,6 +133,7 @@ export function AccionesLead({
   guion?: Guion; // Fase 6: «Guion» abre el guion de la llamada
   otrosGuiones?: ComponentProps<typeof GuionLlamada>["otrosGuiones"]; // 1 dic: pestañas Webinars y Post webinar del caller
   lanzamiento?: boolean; // 1 dic: lead ☆ → el guion se abre en «Webinars»
+  regalos?: ComponentProps<typeof GuionLlamada>["regalos"]; // 1 dic: pestaña «Regalos» de webinars y post webinar
   nombreLead?: string;
   miNombre?: string;
   estado?: string; // columna actual del lead: su botón se ve marcado
@@ -238,6 +240,7 @@ export function AccionesLead({
           miNombre={miNombre}
           guion={guion}
           otrosGuiones={otrosGuiones}
+          regalos={regalos}
           webinarPrimero={lanzamiento}
           respuestas={respuestas}
           actual={estado}

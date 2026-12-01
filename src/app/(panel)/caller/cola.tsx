@@ -9,6 +9,7 @@ import { nivel } from "@/lib/prioridad";
 import { Insignia, Vacio } from "@/components/ui";
 import { AccionesLead } from "@/components/acciones-lead";
 import type { Guion } from "@/lib/guiones";
+import type { GrupoRegalos } from "@/lib/regalos";
 import type { Lead, Producto, Proyecto, Rol } from "@/lib/tipos";
 import { buscaCola, descompactarRespuestas, ordenarCola, type CampoOrden, type OrdenCola, type RespuestasCompactas } from "@/lib/cola";
 import { colorEstado } from "@/lib/estados-caller";
@@ -56,6 +57,7 @@ export function ColaCaller({
   moneda,
   guion,
   otrosGuiones,
+  regalos,
   miNombre,
   nombresPipeline,
   puedeGrabar,
@@ -77,6 +79,7 @@ export function ColaCaller({
   linkAgenda?: string | null;
   moneda: string;
   guion: Guion;
+  regalos?: GrupoRegalos[]; // 1 dic: links de «Regalos» de su equipo
   otrosGuiones?: Record<"webinar" | "post_webinar", Guion>; // 1 dic: pestañas Webinars y Post webinar (solo el guion del caller)
   miNombre: string;
   nombresPipeline: Record<string, string>; // pipeline de origen del lead («Webinar 1»…), en la cabecera
@@ -265,6 +268,7 @@ export function ColaCaller({
               moneda={moneda}
               guion={guion}
               otrosGuiones={otrosGuiones}
+              regalos={regalos}
               lanzamiento={seleccionado.lanzamiento}
               nombreLead={nombreDe(seleccionado)}
               miNombre={miNombre}
