@@ -18,7 +18,7 @@ export async function guardarGuion(rol: RolGuion, contenido: unknown, mercado: M
   return seguro(async () => {
     const { perfil, proyecto } = await exigir(esJefe);
     const t = tipoGuionValido(tipo);
-    if (!ROLES.includes(rol) || (t === "webinar" && rol !== "caller")) throw new ErrorUsuario("Guion no válido.");
+    if (!ROLES.includes(rol) || (t !== "biblioteca" && rol !== "caller")) throw new ErrorUsuario("Guion no válido.");
     const g = guionValido(contenido);
     if (!g) throw new ErrorUsuario("El guion necesita al menos un paso con título.");
     // Sin `mercado` en la fila, la de Latam (también vale si la base aún no tiene la columna)

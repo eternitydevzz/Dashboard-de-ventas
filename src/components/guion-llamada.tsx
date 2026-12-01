@@ -7,7 +7,7 @@ import { useToast } from "@/components/toasts";
 import { PanelFicha, useFicha } from "@/components/ficha-cualificacion";
 import { BotonRecursos } from "@/components/popup-recursos";
 import { guardarMarcasGuion } from "@/app/(panel)/guiones/acciones";
-import { bloquesGuion, rellenar, type Guion } from "@/lib/guiones";
+import { TIPOS_GUION, bloquesGuion, rellenar, type Guion, type TipoGuion } from "@/lib/guiones";
 import type { Respuesta } from "@/lib/tipos";
 
 type ResultadoGuion = { clave: string; texto: string; icono: ReactNode };
@@ -75,7 +75,7 @@ export function GuionLlamada({
   telefono,
   miNombre,
   guion: guionBiblioteca,
-  guionWebinar,
+  otrosGuiones,
   webinarPrimero = false,
   respuestas = [],
   resultados,
@@ -91,7 +91,7 @@ export function GuionLlamada({
   telefono: string | null;
   miNombre: string;
   guion: Guion;
-  guionWebinar?: Guion; // 1 dic (Cristian): con él, pestañas «Biblioteca» / «Webinars» (solo callers)
+  otrosGuiones?: Record<Exclude<TipoGuion, "biblioteca">, Guion>; // 1 dic (Cristian): pestañas Biblioteca · Webinars · Post webinar (solo callers)
   webinarPrimero?: boolean; // lead de lanzamiento (☆): se abre en «Webinars»
   respuestas?: Respuesta[];
   resultados: ResultadoGuion[];
@@ -103,8 +103,8 @@ export function GuionLlamada({
   onCerrar: () => void;
 }) {
   const toast = useToast();
-  const [tipo, setTipo] = useState<"biblioteca" | "webinar">(webinarPrimero && guionWebinar ? "webinar" : "biblioteca");
-  const guion = tipo === "webinar" && guionWebinar ? guionWebinar : guionBiblioteca;
+  const [tipo, setTipo] = useState<TipoGuion>(webinarPrimero && otrosGuiones ? "webinar" : "biblioteca");
+  const guion = tipo !== "biblioteca" && otrosGuiones ? otrosGuiones[tipo] : guionBiblioteca;
   const [busca, setBusca] = useState("");
   const [abierta, setAbierta] = useState<string | null>(null);
   const [lado, setLado] = useState<"form" | "ficha" | "objeciones">("form");
@@ -199,11 +199,11 @@ export function GuionLlamada({
       <div ref={dentro} className="grid min-h-0 flex-1 items-start gap-4 overflow-y-auto overscroll-contain p-3 sm:p-5 md:grid-cols-[minmax(0,1fr)_330px]">
         {/* Todo el guion en una tarjeta, solo bajar (Cristian, 10 nov: sin pasos que abrir ni cerrar) */}
         <div className="min-w-0 space-y-2">
-        {guionWebinar && (
-          <div className="flex gap-1 rounded-xl border border-borde bg-panel p-1" role="tablist" aria-label="Qué guion">
-            {(["biblioteca", "webinar"] as const).map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={tipo === t} onClick={() => setTipo(t)} className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-semibold ${tipo === t ? "bg-primario-boton text-white" : "text-texto-2 hover:text-primario"}`}>
-                {t === "webinar" ? "Guion webinars" : "Guion biblioteca"}
+        {otrosGuiones && (
+          <div className="flex gap-1 overflow-x-auto rounded-xl border border-borde bg-panel p-1" role="tablist" aria-label="Qué guion">
+            {TIPOS_GUION.map(({ tipo: t, nombre }) => (
+              <button key={t} type="button" role="tab" aria-selected={tipo === t} onClick={() => setTipo(t)} className={`flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-semibold ${tipo === t ? "bg-primario-boton text-white" : "text-texto-2 hover:text-primario"}`}>
+                {nombre}
               </button>
             ))}
           </div>

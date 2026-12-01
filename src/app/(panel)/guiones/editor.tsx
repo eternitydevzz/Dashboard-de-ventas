@@ -33,7 +33,7 @@ export function EditorGuion({ rol, guion, deEjemplo, mercado = "latam", propio =
     <div className="space-y-5">
       <p className="text-xs text-texto-3">
         En «Qué decir» puedes usar <code className="rounded bg-panel-2 px-1">{"{nombre}"}</code> (el nombre del lead) y <code className="rounded bg-panel-2 px-1">{"{tu nombre}"}</code> (quien llama). Checklist y pistas: una por línea.
-        {deEjemplo && <b className="text-aviso">{tipo === "webinar" ? " Ahora sale el guion de webinars de base: guarda el tuyo." : " Ahora sale el guion de ejemplo: guarda el tuyo."}</b>}
+        {deEjemplo && <b className="text-aviso">{tipo !== "biblioteca" ? " Ahora sale el guion de base: guarda el tuyo." : " Ahora sale el guion de ejemplo: guarda el tuyo."}</b>}
       </p>
       <ol className="space-y-3">
         {pasos.map((p, i) => (

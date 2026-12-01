@@ -47,9 +47,11 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   const comoCloser = perfil.rol === "closer";
   // Velocidad (17 oct 2026): guion y equipo a la vez (antes, uno detrás de otro)
   const rolGuion = rolDelGuion(perfil.rol);
-  const [{ guion }, webinar, gente, sp, mercados] = await Promise.all([
+  const [{ guion }, webinar, postWebinar, gente, sp, mercados] = await Promise.all([
     cargarGuion(proyecto.id, rolGuion), // Fase 6
-    rolGuion === "caller" ? cargarGuion(proyecto.id, "caller", undefined, "webinar") : null, // 1 dic: pestaña «Webinars»
+    // 1 dic: pestañas «Webinars» y «Post webinar», solo en el guion del caller
+    rolGuion === "caller" ? cargarGuion(proyecto.id, "caller", undefined, "webinar") : null,
+    rolGuion === "caller" ? cargarGuion(proyecto.id, "caller", undefined, "post_webinar") : null,
     equipo(proyecto.id, !!perfil.es_prueba),
     searchParams,
     jefe ? mercadosDelProyecto(proyecto.id) : ({} as Record<string, Mercado>),
@@ -169,7 +171,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
           linkAgenda={linkAgenda}
           moneda={moneda}
           guion={guion}
-          guionWebinar={webinar?.guion}
+          otrosGuiones={webinar && postWebinar ? { webinar: webinar.guion, post_webinar: postWebinar.guion } : undefined}
           miNombre={perfil.nombre}
           nombresPipeline={nombresPipeline}
           puedeGrabar={tiene.has("grabaciones")}
