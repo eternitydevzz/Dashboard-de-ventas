@@ -32,11 +32,16 @@ export type Indices = {
   citasPorLead: Map<string, Base["citas"]>;
   ventasPorLead: Map<string, Base["ventas"]>;
   pagosPorVenta: Map<string, Base["pagos"]>;
+  callerDeLead: Map<string, string>; // 1 dic: lo que pulsa un jefe en un lead cuenta para el caller del lead
+  jefes: Set<string>;
 };
 
 export function kpiCaller(ix: Indices, ids: Set<string>) {
   const { base, rango, dia, ahora } = ix;
-  const acts = base.actividades.filter((a) => a.perfil_id !== null && ids.has(a.perfil_id) && enRango(a.creado_en, rango));
+  // Cristian, 1 dic: también lo que pulsa un jefe (CEO o director) en un lead de este caller (Aitzi trabaja su cola con su
+  // cuenta de directora). Los jefes no tienen fila de caller, así que no se cuenta dos veces.
+  const deEsteCaller = (perfilId: string | null, leadId: string) => !!perfilId && (ids.has(perfilId) || (ix.jefes.has(perfilId) && ids.has(ix.callerDeLead.get(leadId) ?? "")));
+  const acts = base.actividades.filter((a) => deEsteCaller(a.perfil_id, a.lead_id) && enRango(a.creado_en, rango));
   // Cristian, 14 nov: llamada = cualquier botón de resultado de la cola (también WhatsApp), máximo 1 por lead y día;
   // contactado = lo mismo que llamada, en personas · contesta = el lead avanzó (C11, punto 16: No interesa, Seguimiento,
   // Llamar luego, Agendado, Confirma Agenda, Reagendado o Cerrados)
@@ -48,7 +53,7 @@ export function kpiCaller(ix: Indices, ids: Set<string>) {
   const t = (iso: string) => new Date(iso).getTime();
   const primeraAgenda = new Map<string, string>();
   for (const c of base.citas) {
-    if (!c.agendada_por || !ids.has(c.agendada_por) || !enRango(c.creado_en, rango)) continue;
+    if (!deEsteCaller(c.agendada_por, c.lead_id) || !enRango(c.creado_en, rango)) continue;
     const previa = primeraAgenda.get(c.lead_id);
     if (!previa || t(c.creado_en) < t(previa)) primeraAgenda.set(c.lead_id, c.creado_en);
   }
@@ -142,6 +147,8 @@ export function indices(base: Base, rango: Rango, zona: string): Indices {
     citasPorLead: agrupar(base.citas, (c) => c.lead_id),
     ventasPorLead: agrupar(base.ventas, (v) => v.lead_id),
     pagosPorVenta: agrupar(base.pagos, (p) => p.venta_id),
+    callerDeLead: new Map(base.leads.filter((l) => l.caller_id).map((l) => [l.id, l.caller_id as string])),
+    jefes: new Set(base.gente.filter((g) => g.rol === "ceo" || g.rol === "director").map((g) => g.id)),
   };
 }
 
