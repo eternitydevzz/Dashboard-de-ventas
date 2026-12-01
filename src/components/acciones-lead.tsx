@@ -104,6 +104,8 @@ export function AccionesLead({
   moneda,
   compacto = false,
   guion,
+  guionWebinar,
+  lanzamiento,
   nombreLead = "",
   miNombre = "",
   estado,
@@ -128,6 +130,8 @@ export function AccionesLead({
   moneda: string;
   compacto?: boolean;
   guion?: Guion; // Fase 6: «Guion» abre el guion de la llamada
+  guionWebinar?: Guion; // 1 dic: segunda pestaña del guion del caller
+  lanzamiento?: boolean; // 1 dic: lead ☆ → el guion se abre en «Webinars»
   nombreLead?: string;
   miNombre?: string;
   estado?: string; // columna actual del lead: su botón se ve marcado
@@ -233,6 +237,8 @@ export function AccionesLead({
           telefono={telefono}
           miNombre={miNombre}
           guion={guion}
+          guionWebinar={guionWebinar}
+          webinarPrimero={lanzamiento}
           respuestas={respuestas}
           actual={estado}
           grabador={puedeGrabar ? <BotonGrabar leadId={leadId} nombre={nombre} /> : undefined}

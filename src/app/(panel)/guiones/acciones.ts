@@ -5,7 +5,7 @@ import { esJefe, exigir, getSesion } from "@/lib/auth";
 import { db } from "@/lib/datos";
 import { exigirSeccion } from "@/lib/permisos";
 import { ErrorUsuario, seguro } from "@/lib/resultado";
-import { guionValido, resumenMarcas, type Marcas, type RolGuion } from "@/lib/guiones";
+import { guionValido, resumenMarcas, tipoGuionValido, type Marcas, type RolGuion, type TipoGuion } from "@/lib/guiones";
 import { cargarGuion, rolDelGuion } from "@/lib/guiones-datos";
 import { mercadoValido, type Mercado } from "@/lib/mercado";
 
@@ -14,26 +14,27 @@ const ROLES: RolGuion[] = ["caller", "closer"];
 const sinTabla = (m: string) => /guiones|guion_marcas|schema cache|does not exist/i.test(m);
 
 // 13 nov: uno por mercado; el de España, si no hay, es el de Latam
-export async function guardarGuion(rol: RolGuion, contenido: unknown, mercado: Mercado = "latam") {
+export async function guardarGuion(rol: RolGuion, contenido: unknown, mercado: Mercado = "latam", tipo: TipoGuion = "biblioteca") {
   return seguro(async () => {
     const { perfil, proyecto } = await exigir(esJefe);
-    if (!ROLES.includes(rol)) throw new ErrorUsuario("Guion no válido.");
+    const t = tipoGuionValido(tipo);
+    if (!ROLES.includes(rol) || (t === "webinar" && rol !== "caller")) throw new ErrorUsuario("Guion no válido.");
     const g = guionValido(contenido);
     if (!g) throw new ErrorUsuario("El guion necesita al menos un paso con título.");
     // Sin `mercado` en la fila, la de Latam (también vale si la base aún no tiene la columna)
     const deEspana = mercadoValido(mercado) === "es" ? { mercado: "es" } : {};
-    const { error } = await db().from("guiones").upsert({ proyecto_id: proyecto.id, rol, ...deEspana, contenido: g, actualizado_en: new Date().toISOString(), actualizado_por: perfil.id });
+    const { error } = await db().from("guiones").upsert({ proyecto_id: proyecto.id, rol, ...deEspana, tipo: t, contenido: g, actualizado_en: new Date().toISOString(), actualizado_por: perfil.id });
     if (error) throw sinTabla(error.message) ? new ErrorUsuario("Falta aplicar la migración de la base (guiones).") : new Error(error.message); // Cristian, 14 nov: el detalle de la base va al registro (seguro), el usuario ve el mensaje genérico
     revalidatePath("/", "layout");
   });
 }
 
 // Vuelve al guion de ejemplo (en España: quita el suyo y el equipo de España ve el de Latam)
-export async function restaurarGuion(rol: RolGuion, mercado: Mercado = "latam") {
+export async function restaurarGuion(rol: RolGuion, mercado: Mercado = "latam", tipo: TipoGuion = "biblioteca") {
   return seguro(async () => {
     const { proyecto } = await exigir(esJefe);
     if (!ROLES.includes(rol)) throw new ErrorUsuario("Guion no válido.");
-    const { error } = await db().from("guiones").delete().eq("proyecto_id", proyecto.id).eq("rol", rol).eq("mercado", mercadoValido(mercado) ?? "latam");
+    const { error } = await db().from("guiones").delete().eq("proyecto_id", proyecto.id).eq("rol", rol).eq("mercado", mercadoValido(mercado) ?? "latam").eq("tipo", tipoGuionValido(tipo));
     if (error && !sinTabla(error.message)) throw new Error(error.message);
     revalidatePath("/", "layout");
   });

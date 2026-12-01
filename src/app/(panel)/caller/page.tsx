@@ -46,8 +46,10 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   // H5: a un closer con «Mis leads», sus leads como closer (lo suyo), en forma de cola
   const comoCloser = perfil.rol === "closer";
   // Velocidad (17 oct 2026): guion y equipo a la vez (antes, uno detrás de otro)
-  const [{ guion }, gente, sp, mercados] = await Promise.all([
-    cargarGuion(proyecto.id, rolDelGuion(perfil.rol)), // Fase 6
+  const rolGuion = rolDelGuion(perfil.rol);
+  const [{ guion }, webinar, gente, sp, mercados] = await Promise.all([
+    cargarGuion(proyecto.id, rolGuion), // Fase 6
+    rolGuion === "caller" ? cargarGuion(proyecto.id, "caller", undefined, "webinar") : null, // 1 dic: pestaña «Webinars»
     equipo(proyecto.id, !!perfil.es_prueba),
     searchParams,
     jefe ? mercadosDelProyecto(proyecto.id) : ({} as Record<string, Mercado>),
@@ -167,6 +169,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
           linkAgenda={linkAgenda}
           moneda={moneda}
           guion={guion}
+          guionWebinar={webinar?.guion}
           miNombre={perfil.nombre}
           nombresPipeline={nombresPipeline}
           puedeGrabar={tiene.has("grabaciones")}

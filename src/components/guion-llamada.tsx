@@ -74,7 +74,9 @@ export function GuionLlamada({
   nombreLead,
   telefono,
   miNombre,
-  guion,
+  guion: guionBiblioteca,
+  guionWebinar,
+  webinarPrimero = false,
   respuestas = [],
   resultados,
   actual,
@@ -89,6 +91,8 @@ export function GuionLlamada({
   telefono: string | null;
   miNombre: string;
   guion: Guion;
+  guionWebinar?: Guion; // 1 dic (Cristian): con él, pestañas «Biblioteca» / «Webinars» (solo callers)
+  webinarPrimero?: boolean; // lead de lanzamiento (☆): se abre en «Webinars»
   respuestas?: Respuesta[];
   resultados: ResultadoGuion[];
   actual?: string; // columna en la que está el lead ahora (su botón se ve marcado)
@@ -99,6 +103,8 @@ export function GuionLlamada({
   onCerrar: () => void;
 }) {
   const toast = useToast();
+  const [tipo, setTipo] = useState<"biblioteca" | "webinar">(webinarPrimero && guionWebinar ? "webinar" : "biblioteca");
+  const guion = tipo === "webinar" && guionWebinar ? guionWebinar : guionBiblioteca;
   const [busca, setBusca] = useState("");
   const [abierta, setAbierta] = useState<string | null>(null);
   const [lado, setLado] = useState<"form" | "ficha" | "objeciones">("form");
@@ -192,6 +198,16 @@ export function GuionLlamada({
     >
       <div ref={dentro} className="grid min-h-0 flex-1 items-start gap-4 overflow-y-auto overscroll-contain p-3 sm:p-5 md:grid-cols-[minmax(0,1fr)_330px]">
         {/* Todo el guion en una tarjeta, solo bajar (Cristian, 10 nov: sin pasos que abrir ni cerrar) */}
+        <div className="min-w-0 space-y-2">
+        {guionWebinar && (
+          <div className="flex gap-1 rounded-xl border border-borde bg-panel p-1" role="tablist" aria-label="Qué guion">
+            {(["biblioteca", "webinar"] as const).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={tipo === t} onClick={() => setTipo(t)} className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-semibold ${tipo === t ? "bg-primario-boton text-white" : "text-texto-2 hover:text-primario"}`}>
+                {t === "webinar" ? "Guion webinars" : "Guion biblioteca"}
+              </button>
+            ))}
+          </div>
+        )}
         <article className="rounded-2xl border border-borde bg-panel px-[18px] pb-6 pt-1 shadow-[0_6px_20px_-14px_rgb(15_26_51/0.25)] sm:px-7 sm:pb-7 sm:pt-2">
           {guion.pasos.map((p, i) => (
             <section key={p.id} className={`pt-7 ${i > 0 ? "mt-7 border-t border-borde" : ""}`}>
@@ -203,6 +219,7 @@ export function GuionLlamada({
             </section>
           ))}
         </article>
+        </div>
 
         {/* Cristian (7 nov, tras verlo en la app): todo el lateral (Form · Cualificación · Objeciones) en un recuadro azul
             clarito, y la pestaña elegida remarcada en azul */}

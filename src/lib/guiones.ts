@@ -3,6 +3,9 @@
 // directores; mientras no pongan el suyo, sale este de ejemplo. Sin base de datos: se prueba con tests.
 
 export type RolGuion = "caller" | "closer";
+// 1 dic 2026 (Cristian): el caller tiene 2 guiones en pestañas. «webinar» solo existe para el caller.
+export type TipoGuion = "biblioteca" | "webinar";
+export const tipoGuionValido = (v: unknown): TipoGuion => (v === "webinar" ? "webinar" : "biblioteca");
 type PasoGuion = { id: string; titulo: string; texto: string; checklist: string[]; pistas: string[] };
 type Objecion = { id: string; objecion: string; respuesta: string };
 export type Guion = { pasos: PasoGuion[]; objeciones: Objecion[] };
@@ -100,6 +103,96 @@ Si dice "no sé": "¿Te queda bien a las [hora]?"
       { id: "o4", objecion: "Necesito pensarlo", respuesta: "Claro. ¿Qué parte quieres pensar? Mejor resolverlo ahora que me tienes aquí." },
     ],
   },
+};
+
+// Guion de webinars del caller (Cristian, 1 dic 2026: su texto, en el formato de pasos; «Cristian» → {tu nombre},
+// el lead → {nombre}, los «(x)» → [día] / [su problema] / [recurso]). Sale mientras no se guarde otro en «Guiones».
+export const GUION_WEBINAR: Guion = {
+  pasos: [
+    {
+      id: "p1",
+      titulo: "Abrir la llamada",
+      texto: `Paso 1
+"¿{nombre}?"
+Si hay silencio 2 segundos: "¿{nombre}?"
+
+Paso 2
+{nombre}: "Sí… ¿quién es?"
+"Soy {tu nombre}."
+(Silencio. Esperas a que pregunte quién.)
+
+Paso 3
+{nombre}: "¿Qué {tu nombre}?"
+"{tu nombre}, de Código Maestria. Te llamaba para hacerte un regalo, porque te registraste en nuestra Masterclass para vender Sistemas IA y crear tu agencia IA, ¿te acuerdas?"
+Si dice que no: "Nada, es normal. Hace unos días te apuntaste a nuestra masterclass gratuita para aprender a vender Sistemas IA y montar tu agencia de IA, ¿te acuerdas?"
+Si dice que sí: "Perfecto, tengo varios regalos distintos para ti. Para saber cuál encaja contigo, necesito conocerte un poco mejor. Cuéntame, ¿hace mucho que usas IA?"`,
+      checklist: [],
+      pistas: [
+        "Objetivo 1: romper el hielo con el lead",
+        "Objetivo 2: transmitir cercanía, que sientan que les podemos ayudar",
+        "Objetivo 3: sacar sus dolores, problemas, miedos, inseguridades, deseos y objetivos",
+        "Objetivo 4: aportarles valor (entregarles nuestro recurso pre-webinar)",
+        "Objetivo 5: empujarlos a ver el webinar (que reserven ese día)",
+      ],
+    },
+    {
+      id: "p2",
+      titulo: "Conocerle",
+      texto: `"¿Eres más de ChatGPT, Gemini o Claude?"
+"¿Has vendido ya servicios de IA?"
+"¿Cuántos clientes tienes?"
+"¿Qué es lo que más te gustaría hacer con IA?"
+"¿Cuál dirías que está siendo tu reto o desafío ahora con la IA?"`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p3",
+      titulo: "Elegir su regalo",
+      texto: `"Perfecto. Como sabrás, tenemos más de 150 agentes de IA, pero te vamos a regalar 1. Así que dime, si pudieras elegir una solución ahora mismo, ¿cuál te gustaría que te diéramos?"
+
+Si te dice que no sabe y pregunta cuáles tenéis:
+• Para conseguir clientes
+• Para hacer anuncios
+• Para hacer guiones de Instagram
+• Para hacer webs premium en 30 min
+• Para crear tu aplicación
+• Para auditar tu aplicación`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p4",
+      titulo: "Preguntas y webinar",
+      texto: `"¿Cuál sientes que ha sido tu mayor desafío hasta ahora?"
+"¿Cuál es tu objetivo durante este último año?"
+"¿Has hecho algún webinar anteriormente?"
+
+"Ah, pues exactamente hablaremos de esto en el webinar del día [día]."
+"No te lo puedes perder, porque ahí hablaremos de [su problema]."
+(Que reserve ese día.)`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p5",
+      titulo: "Enviarle su regalo",
+      texto: `(Teniendo en cuenta las respuestas que te ha dado.)
+"Te voy a enviar [recurso]."
+(También le puedes enviar a que vea los vídeos de YouTube.)`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p6",
+      titulo: "Grupo de WhatsApp",
+      texto: `"¿Estás en el grupo de WhatsApp?"
+"Tienes que estar atento, porque por ahí compartiremos toda la información."`,
+      checklist: [],
+      pistas: [],
+    },
+  ],
+  objeciones: [],
 };
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");

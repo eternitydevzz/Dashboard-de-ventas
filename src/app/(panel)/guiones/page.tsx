@@ -8,7 +8,7 @@ import { cargarGuion, ultimasMarcas } from "@/lib/guiones-datos";
 import { fechaHora, pct, porcentaje } from "@/lib/formato";
 import { Cabecera, Contenido, Seccion, Vacio } from "@/components/ui";
 import { FiltroUrl } from "@/components/barra-periodo";
-import type { RolGuion } from "@/lib/guiones";
+import { tipoGuionValido, type RolGuion } from "@/lib/guiones";
 import { EditorGuion } from "./editor";
 import { mercadoValido } from "@/lib/mercado";
 import { SelectorMercado } from "@/components/selector-mercado";
@@ -27,7 +27,9 @@ export default async function GuionesPage({ searchParams }: PageProps<"/guiones"
   const rol: RolGuion = sp.rol === "closer" ? "closer" : "caller";
   const mercado = mercadoValido(sp.mercado) ?? "latam"; // 13 nov: el guion de Latam o el de España
   const persona = typeof sp.persona === "string" ? sp.persona : "";
-  const [{ guion, deEjemplo, propio }, marcas, gente, conManuales] = await Promise.all([cargarGuion(proyecto.id, rol, mercado), ultimasMarcas(proyecto.id, persona), equipo(proyecto.id), puedeSeccion(perfil, proyecto.id, "manuales")]);
+  const tipo = rol === "caller" ? tipoGuionValido(sp.tipo) : "biblioteca"; // 1 dic: el caller tiene «Biblioteca» y «Webinars»
+  const enlace = (r: RolGuion, m: string, t: string) => `/guiones?rol=${r}${m === "es" ? "&mercado=es" : ""}${r === "caller" && t === "webinar" ? "&tipo=webinar" : ""}`;
+  const [{ guion, deEjemplo, propio }, marcas, gente, conManuales] = await Promise.all([cargarGuion(proyecto.id, rol, mercado, tipo), ultimasMarcas(proyecto.id, persona), equipo(proyecto.id), puedeSeccion(perfil, proyecto.id, "manuales")]);
   const filas = marcas.filas;
   const nombre = (id: string | null) => gente.find((g) => g.id === id)?.nombre ?? "—";
   const leadIds = [...new Set(filas.map((f) => f.lead_id))];
@@ -41,14 +43,23 @@ export default async function GuionesPage({ searchParams }: PageProps<"/guiones"
         <PestanasManuales activa="guiones" manuales={conManuales} guiones />
         <div className="tarjeta flex gap-1 p-1.5" role="tablist">
           {(["caller", "closer"] as const).map((r) => (
-            <Link key={r} href={`/guiones?rol=${r}${mercado === "es" ? "&mercado=es" : ""}`} role="tab" aria-selected={rol === r} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${rol === r ? "bg-primario text-white" : "text-texto-2 hover:bg-panel-2"}`}>
+            <Link key={r} href={enlace(r, mercado, "biblioteca")} role="tab" aria-selected={rol === r} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${rol === r ? "bg-primario text-white" : "text-texto-2 hover:bg-panel-2"}`}>
               Guion del {r}
             </Link>
           ))}
         </div>
-        <SelectorMercado actual={mercado} href={(m) => `/guiones?rol=${rol}${m === "es" ? "&mercado=es" : ""}`} />
-        <Seccion titulo={`Guion del ${rol}${mercado === "es" ? " · España" : ""}`}>
-          <EditorGuion key={`${rol}-${mercado}-${deEjemplo}-${propio}`} rol={rol} guion={guion} deEjemplo={deEjemplo} mercado={mercado} propio={propio} />
+        {rol === "caller" && (
+          <div className="tarjeta flex gap-1 p-1.5" role="tablist" aria-label="Guiones del caller">
+            {(["biblioteca", "webinar"] as const).map((t) => (
+              <Link key={t} href={enlace("caller", mercado, t)} role="tab" aria-selected={tipo === t} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tipo === t ? "bg-primario text-white" : "text-texto-2 hover:bg-panel-2"}`}>
+                {t === "webinar" ? "Guion webinars" : "Guion biblioteca"}
+              </Link>
+            ))}
+          </div>
+        )}
+        <SelectorMercado actual={mercado} href={(m) => enlace(rol, m, tipo)} />
+        <Seccion titulo={`Guion del ${rol}${rol === "caller" ? (tipo === "webinar" ? " · Webinars" : " · Biblioteca") : ""}${mercado === "es" ? " · España" : ""}`}>
+          <EditorGuion key={`${rol}-${tipo}-${mercado}-${deEjemplo}-${propio}`} rol={rol} tipo={tipo} guion={guion} deEjemplo={deEjemplo} mercado={mercado} propio={propio} />
         </Seccion>
         <Seccion
           titulo="Lo que marcó cada uno"
