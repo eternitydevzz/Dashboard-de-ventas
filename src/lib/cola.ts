@@ -1,4 +1,4 @@
-import { puntosLead } from "@/lib/prioridad";
+import { PUNTOS_A, puntosLead } from "@/lib/prioridad";
 import type { Pesos } from "@/lib/cualificacion";
 import type { Lead, Respuesta } from "@/lib/tipos";
 import { nombrePais } from "@/lib/formato";
@@ -25,10 +25,14 @@ export const descompactarRespuestas = (preguntas: string[], r: RespuestasCompact
 // cola (no hay pastilla solo para los nuevos). Sin fechas (punto 11): el caller mira las columnas y elige a quién llamar.
 // Orden por defecto: los que entraron más tarde arriba; las cabeceras (C2) cambian el orden (ordenarCola).
 // La prioridad A/B/C se calcula aquí (puntos) para enseñarla y para ordenar por ella.
-export function colaCaller<T extends Pick<Lead, "estado_caller" | "respuestas" | "creado_en">>(leads: T[], filtro: string, pesos: Pesos | null = null) {
+// Cristian, 1 dic: los leads de lanzamiento (☆) son siempre prioridad A (su formulario no trae las preguntas que puntúan)
+export function colaCaller<T extends Pick<Lead, "estado_caller" | "respuestas" | "creado_en"> & { lanzamiento?: boolean }>(leads: T[], filtro: string, pesos: Pesos | null = null) {
   return leads
     .filter((l) => filtro === "todos" || l.estado_caller === filtro)
-    .map((l) => ({ ...l, puntos: puntosLead(l.respuestas, pesos) }))
+    .map((l) => {
+      const puntos = puntosLead(l.respuestas, pesos);
+      return { ...l, puntos: l.lanzamiento ? Math.max(puntos, PUNTOS_A) : puntos };
+    })
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
 
