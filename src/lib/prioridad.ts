@@ -17,8 +17,10 @@ export function puntuacion(respuestas: Respuesta[]): number {
   return p;
 }
 
+export const PUNTOS_A = 70;
+
 export function nivel(p: number): { texto: string; tono: "ok" | "aviso" | "neutro" } {
-  if (p >= 70) return { texto: "Prioridad A", tono: "ok" };
+  if (p >= PUNTOS_A) return { texto: "Prioridad A", tono: "ok" };
   if (p >= 40) return { texto: "Prioridad B", tono: "aviso" };
   return { texto: "Prioridad C", tono: "neutro" };
 }
