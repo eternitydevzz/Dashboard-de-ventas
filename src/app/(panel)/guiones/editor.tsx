@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useAccion, Mensajes } from "@/components/acciones-lead";
 import { confirmar } from "@/components/dialogos";
 import { guardarGuion, restaurarGuion } from "./acciones";
-import type { Guion, RolGuion } from "@/lib/guiones";
+import type { Guion, RolGuion, TipoGuion } from "@/lib/guiones";
 
 // Editor del guion (Fase 6): pasos (título, qué decir, checklist y pistas, una por línea) y objeciones.
 type PasoE = { titulo: string; texto: string; checklist: string; pistas: string };
@@ -14,7 +14,7 @@ type ObjE = { objecion: string; respuesta: string };
 const aLineas = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
 
 // 13 nov: `mercado` = qué guion se guarda; en España, `propio` = ya tiene el suyo (si no, se parte del de Latam)
-export function EditorGuion({ rol, guion, deEjemplo, mercado = "latam", propio = !deEjemplo }: { rol: RolGuion; guion: Guion; deEjemplo: boolean; mercado?: "latam" | "es"; propio?: boolean }) {
+export function EditorGuion({ rol, guion, deEjemplo, mercado = "latam", propio = !deEjemplo, tipo = "biblioteca" }: { rol: RolGuion; guion: Guion; deEjemplo: boolean; mercado?: "latam" | "es"; propio?: boolean; tipo?: TipoGuion }) {
   const es = mercado === "es";
   const [pasos, setPasos] = useState<PasoE[]>(guion.pasos.map((p) => ({ titulo: p.titulo, texto: p.texto, checklist: p.checklist.join("\n"), pistas: p.pistas.join("\n") })));
   const [objs, setObjs] = useState<ObjE[]>(guion.objeciones.map((o) => ({ objecion: o.objecion, respuesta: o.respuesta })));
@@ -33,7 +33,7 @@ export function EditorGuion({ rol, guion, deEjemplo, mercado = "latam", propio =
     <div className="space-y-5">
       <p className="text-xs text-texto-3">
         En «Qué decir» puedes usar <code className="rounded bg-panel-2 px-1">{"{nombre}"}</code> (el nombre del lead) y <code className="rounded bg-panel-2 px-1">{"{tu nombre}"}</code> (quien llama). Checklist y pistas: una por línea.
-        {deEjemplo && <b className="text-aviso"> Ahora sale el guion de ejemplo: guarda el tuyo.</b>}
+        {deEjemplo && <b className="text-aviso">{tipo === "webinar" ? " Ahora sale el guion de webinars de base: guarda el tuyo." : " Ahora sale el guion de ejemplo: guarda el tuyo."}</b>}
       </p>
       <ol className="space-y-3">
         {pasos.map((p, i) => (
@@ -74,7 +74,7 @@ export function EditorGuion({ rol, guion, deEjemplo, mercado = "latam", propio =
           disabled={pendiente}
           onClick={() =>
             ejecutar(
-              () => guardarGuion(rol, { pasos: pasos.map((p) => ({ titulo: p.titulo, texto: p.texto, checklist: aLineas(p.checklist), pistas: aLineas(p.pistas) })), objeciones: objs }, mercado),
+              () => guardarGuion(rol, { pasos: pasos.map((p) => ({ titulo: p.titulo, texto: p.texto, checklist: aLineas(p.checklist), pistas: aLineas(p.pistas) })), objeciones: objs }, mercado, tipo),
               "Guion guardado"
             )
           }
@@ -83,7 +83,7 @@ export function EditorGuion({ rol, guion, deEjemplo, mercado = "latam", propio =
         </button>
         {es && !propio && <p className="self-center text-xs text-texto-3">España aún no tiene guion propio: ve el de USA. Al guardar, este pasa a ser el de España.</p>}
         {propio && (
-          <button type="button" className="btn-secundario" disabled={pendiente} onClick={() => void confirmar(es ? "¿Quitar el guion de España? El equipo de España verá el de USA." : "¿Volver al guion de ejemplo? Se pierde el que tienes ahora.").then((ok) => ok && ejecutar(() => restaurarGuion(rol, mercado), es ? "Ahora España ve el de USA" : "Guion de ejemplo puesto"))}>
+          <button type="button" className="btn-secundario" disabled={pendiente} onClick={() => void confirmar(es ? "¿Quitar el guion de España? El equipo de España verá el de USA." : "¿Volver al guion de ejemplo? Se pierde el que tienes ahora.").then((ok) => ok && ejecutar(() => restaurarGuion(rol, mercado, tipo), es ? "Ahora España ve el de USA" : "Guion de ejemplo puesto"))}>
             <RotateCcw className="h-4 w-4" /> {es ? "Usar el de USA" : "Volver al de ejemplo"}
           </button>
         )}

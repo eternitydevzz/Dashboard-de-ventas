@@ -55,6 +55,7 @@ export function ColaCaller({
   linkAgenda,
   moneda,
   guion,
+  guionWebinar,
   miNombre,
   nombresPipeline,
   puedeGrabar,
@@ -76,6 +77,7 @@ export function ColaCaller({
   linkAgenda?: string | null;
   moneda: string;
   guion: Guion;
+  guionWebinar?: Guion; // 1 dic: pestaña «Webinars» del guion (solo el guion del caller)
   miNombre: string;
   nombresPipeline: Record<string, string>; // pipeline de origen del lead («Webinar 1»…), en la cabecera
   puedeGrabar: boolean; // C10
@@ -262,6 +264,8 @@ export function ColaCaller({
               linkAgenda={linkAgenda}
               moneda={moneda}
               guion={guion}
+              guionWebinar={guionWebinar}
+              lanzamiento={seleccionado.lanzamiento}
               nombreLead={nombreDe(seleccionado)}
               miNombre={miNombre}
               estado={seleccionado.estado_caller}
