@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useState, useTransition, type ReactNode } from "react";
+import { startTransition, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { Clock, MessageCircle, ShoppingCart, StickyNote, ScrollText, Check, Link2, FolderOpen, CircleX, Repeat, CalendarDays, CalendarCheck, Ban, type LucideIcon } from "lucide-react";
 import { anadirNota, borrarNotaReciente, confirmarAgenda, deshacerResultado, registrarLlamada, registrarVenta, type PasoResultado, type ResultadoSimple } from "@/app/(panel)/leads/acciones";
 import { BOTONES_RESULTADO, ESTADOS_CALLER, colorEstado, etiquetaEstado } from "@/lib/estados-caller";
@@ -104,7 +104,7 @@ export function AccionesLead({
   moneda,
   compacto = false,
   guion,
-  guionWebinar,
+  otrosGuiones,
   lanzamiento,
   nombreLead = "",
   miNombre = "",
@@ -130,7 +130,7 @@ export function AccionesLead({
   moneda: string;
   compacto?: boolean;
   guion?: Guion; // Fase 6: «Guion» abre el guion de la llamada
-  guionWebinar?: Guion; // 1 dic: segunda pestaña del guion del caller
+  otrosGuiones?: ComponentProps<typeof GuionLlamada>["otrosGuiones"]; // 1 dic: pestañas Webinars y Post webinar del caller
   lanzamiento?: boolean; // 1 dic: lead ☆ → el guion se abre en «Webinars»
   nombreLead?: string;
   miNombre?: string;
@@ -237,7 +237,7 @@ export function AccionesLead({
           telefono={telefono}
           miNombre={miNombre}
           guion={guion}
-          guionWebinar={guionWebinar}
+          otrosGuiones={otrosGuiones}
           webinarPrimero={lanzamiento}
           respuestas={respuestas}
           actual={estado}

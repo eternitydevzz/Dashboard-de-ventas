@@ -8,7 +8,7 @@ import { cargarGuion, ultimasMarcas } from "@/lib/guiones-datos";
 import { fechaHora, pct, porcentaje } from "@/lib/formato";
 import { Cabecera, Contenido, Seccion, Vacio } from "@/components/ui";
 import { FiltroUrl } from "@/components/barra-periodo";
-import { tipoGuionValido, type RolGuion } from "@/lib/guiones";
+import { TIPOS_GUION, tipoGuionValido, type RolGuion } from "@/lib/guiones";
 import { EditorGuion } from "./editor";
 import { mercadoValido } from "@/lib/mercado";
 import { SelectorMercado } from "@/components/selector-mercado";
@@ -28,7 +28,7 @@ export default async function GuionesPage({ searchParams }: PageProps<"/guiones"
   const mercado = mercadoValido(sp.mercado) ?? "latam"; // 13 nov: el guion de Latam o el de España
   const persona = typeof sp.persona === "string" ? sp.persona : "";
   const tipo = rol === "caller" ? tipoGuionValido(sp.tipo) : "biblioteca"; // 1 dic: el caller tiene «Biblioteca» y «Webinars»
-  const enlace = (r: RolGuion, m: string, t: string) => `/guiones?rol=${r}${m === "es" ? "&mercado=es" : ""}${r === "caller" && t === "webinar" ? "&tipo=webinar" : ""}`;
+  const enlace = (r: RolGuion, m: string, t: string) => `/guiones?rol=${r}${m === "es" ? "&mercado=es" : ""}${r === "caller" && t !== "biblioteca" ? `&tipo=${t}` : ""}`;
   const [{ guion, deEjemplo, propio }, marcas, gente, conManuales] = await Promise.all([cargarGuion(proyecto.id, rol, mercado, tipo), ultimasMarcas(proyecto.id, persona), equipo(proyecto.id), puedeSeccion(perfil, proyecto.id, "manuales")]);
   const filas = marcas.filas;
   const nombre = (id: string | null) => gente.find((g) => g.id === id)?.nombre ?? "—";
@@ -50,15 +50,15 @@ export default async function GuionesPage({ searchParams }: PageProps<"/guiones"
         </div>
         {rol === "caller" && (
           <div className="tarjeta flex gap-1 p-1.5" role="tablist" aria-label="Guiones del caller">
-            {(["biblioteca", "webinar"] as const).map((t) => (
+            {TIPOS_GUION.map(({ tipo: t, nombre }) => (
               <Link key={t} href={enlace("caller", mercado, t)} role="tab" aria-selected={tipo === t} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tipo === t ? "bg-primario text-white" : "text-texto-2 hover:bg-panel-2"}`}>
-                {t === "webinar" ? "Guion webinars" : "Guion biblioteca"}
+                {nombre}
               </Link>
             ))}
           </div>
         )}
         <SelectorMercado actual={mercado} href={(m) => enlace(rol, m, tipo)} />
-        <Seccion titulo={`Guion del ${rol}${rol === "caller" ? (tipo === "webinar" ? " · Webinars" : " · Biblioteca") : ""}${mercado === "es" ? " · España" : ""}`}>
+        <Seccion titulo={`Guion del ${rol}${rol === "caller" ? ` · ${TIPOS_GUION.find((x) => x.tipo === tipo)?.nombre.replace("Guion ", "")}` : ""}${mercado === "es" ? " · España" : ""}`}>
           <EditorGuion key={`${rol}-${tipo}-${mercado}-${deEjemplo}-${propio}`} rol={rol} tipo={tipo} guion={guion} deEjemplo={deEjemplo} mercado={mercado} propio={propio} />
         </Seccion>
         <Seccion

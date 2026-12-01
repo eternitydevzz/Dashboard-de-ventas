@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/datos";
-import { GUION_EJEMPLO, GUION_WEBINAR, guionValido, type Guion, type RolGuion, type TipoGuion } from "@/lib/guiones";
+import { GUION_BASE, GUION_EJEMPLO, guionValido, type Guion, type RolGuion, type TipoGuion } from "@/lib/guiones";
 import { getSesion } from "@/lib/sesion";
 import { contenidoMercado, type Mercado } from "@/lib/mercado";
 import { miMercado } from "@/lib/mercado-datos";
@@ -8,14 +8,14 @@ import { miMercado } from "@/lib/mercado-datos";
 // Fase 6: el guion guardado del proyecto o, si no hay (o la base aún no tiene la tabla), el de ejemplo.
 // 13 nov: el de su mercado (España cae en el de Latam). Sin `mercado`, el de quien ha entrado.
 // `propio` = hay uno guardado para ese mercado (para «Volver al de…» en el editor).
-// 1 dic: `tipo` = la pestaña «Biblioteca» (la de siempre) o «Webinars» (solo caller)
+// 1 dic: `tipo` = la pestaña «Biblioteca» (la de siempre), «Webinars» o «Post webinar» (estas dos, solo caller)
 export async function cargarGuion(proyectoId: string, rol: RolGuion, mercado?: Mercado | null, tipo: TipoGuion = "biblioteca"): Promise<{ guion: Guion; deEjemplo: boolean; propio: boolean }> {
   const m = mercado !== undefined ? mercado : await miMercado(proyectoId, (await getSesion()).perfil.id);
   const { data, error } = await db().from("guiones").select("*").eq("proyecto_id", proyectoId).eq("rol", rol).eq("tipo", tipo);
   const fila = !error ? contenidoMercado(m).guion((data ?? []) as { mercado?: string; contenido: unknown }[]) : null;
   const g = fila ? guionValido(fila.contenido) : null;
   const propio = !!fila && (fila.mercado ?? "latam") === (m === "es" ? "es" : "latam");
-  return g ? { guion: g, deEjemplo: false, propio } : { guion: tipo === "webinar" ? GUION_WEBINAR : GUION_EJEMPLO[rol], deEjemplo: true, propio: false };
+  return g ? { guion: g, deEjemplo: false, propio } : { guion: tipo === "biblioteca" ? GUION_EJEMPLO[rol] : GUION_BASE[tipo], deEjemplo: true, propio: false };
 }
 
 // El guion que ve quien llama: el del closer para los closers; el del caller para el resto

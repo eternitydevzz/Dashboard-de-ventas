@@ -3,9 +3,14 @@
 // directores; mientras no pongan el suyo, sale este de ejemplo. Sin base de datos: se prueba con tests.
 
 export type RolGuion = "caller" | "closer";
-// 1 dic 2026 (Cristian): el caller tiene 2 guiones en pestañas. «webinar» solo existe para el caller.
-export type TipoGuion = "biblioteca" | "webinar";
-export const tipoGuionValido = (v: unknown): TipoGuion => (v === "webinar" ? "webinar" : "biblioteca");
+// 1 dic 2026 (Cristian): el caller tiene 3 guiones en pestañas. «webinar» y «post_webinar» solo existen para el caller.
+export type TipoGuion = "biblioteca" | "webinar" | "post_webinar";
+export const TIPOS_GUION: { tipo: TipoGuion; nombre: string }[] = [
+  { tipo: "biblioteca", nombre: "Guion biblioteca" },
+  { tipo: "webinar", nombre: "Guion webinars" },
+  { tipo: "post_webinar", nombre: "Guion post webinar" },
+];
+export const tipoGuionValido = (v: unknown): TipoGuion => (v === "webinar" || v === "post_webinar" ? v : "biblioteca");
 type PasoGuion = { id: string; titulo: string; texto: string; checklist: string[]; pistas: string[] };
 type Objecion = { id: string; objecion: string; respuesta: string };
 export type Guion = { pasos: PasoGuion[]; objeciones: Objecion[] };
@@ -192,8 +197,90 @@ Si te dice que no sabe y pregunta cuáles tenéis:
       pistas: [],
     },
   ],
-  objeciones: [],
+  // Cristian, 1 dic: «escribe tú unas propias» (aprobadas en el chat, sin prometer repetición ni precios)
+  objeciones: [
+    { id: "o1", objecion: "¿De dónde sacaste mi número?", respuesta: `"Lo dejaste tú al registrarte en nuestra masterclass gratuita para vender Sistemas IA. Eres [nombre y apellidos], ¿cierto?"
+Cuando diga que sí: "Perfecto. Te llamaba para darte tu regalo. ¿Eres más de ChatGPT, Gemini o Claude?"` },
+    { id: "o2", objecion: "Ahora no puedo / estoy ocupado", respuesta: `"Te entiendo, {nombre}, es un minuto: te llamo para darte un regalo por apuntarte a la masterclass. ¿Eres más de ChatGPT, Gemini o Claude?"
+Si de verdad no puede: "Perfecto. ¿A qué hora te llamo hoy?"
+Si dice que no sabe: "¿Te queda bien a las [hora]?"` },
+    { id: "o3", objecion: "No me interesa", respuesta: `"{nombre}, te apuntaste para aprender a vender Sistemas IA y montar tu agencia. ¿Ya no te interesa?"
+• Sí le interesa → "Perfecto. ¿Y qué IA sueles usar, ChatGPT, Gemini o Claude?"
+• No → "Perfecto. Te mando por WhatsApp el canal de YouTube y el Instagram de Cristian (@cristianews.ai), por si te sirve. Y apunta el webinar del día [día], que ahí hablamos de [su problema]."` },
+    { id: "o4", objecion: "Ese día no puedo ver el webinar", respuesta: `"Te entiendo, {nombre}. Por eso te llamo con tiempo: apúntalo ahora en tu calendario mientras hablamos. ¿Lo tienes?"` },
+    { id: "o5", objecion: "¿Me vais a vender algo? / ¿Cuánto cuesta?", respuesta: `"La masterclass es gratuita, {nombre}. Ahí Cristian explica cómo funciona todo y tú decides si encaja contigo. Lo importante ahora es que no te la pierdas. ¿Te apunto para el día [día]?"` },
+    { id: "o6", objecion: "Mándamelo por WhatsApp", respuesta: `"Claro, te lo mando ahora mismo. Para mandarte el que encaja contigo, dime una cosa: ¿cuál es tu mayor reto ahora con la IA?"` },
+  ],
 };
+
+// Guion post webinar del caller (Cristian, 1 dic 2026: su texto mejorado y aprobado en el chat). Objetivo: agendar con el closer.
+export const GUION_POST_WEBINAR: Guion = {
+  pasos: [
+    {
+      id: "p1",
+      titulo: "Abrir la llamada",
+      texto: `Paso 1
+"¿{nombre}?"
+Si hay silencio 2 segundos: "¿{nombre}?"
+
+Paso 2
+"Hola, {nombre}. Soy {tu nombre}, del equipo de Maestria. Te llamo para ver si te puedo ayudar, porque vi que estuviste en la masterclass sobre IA. ¿Qué te pareció?"`,
+      checklist: [],
+      pistas: ["Objetivo: agendar la llamada con el closer", "Agendamos o nos cuelgan: tú no cuelgas"],
+    },
+    {
+      id: "p2",
+      titulo: "Lo que vivió en la masterclass",
+      texto: `"¿Qué fue lo que más te gustó?"
+"¿Y por qué eso, en tu caso?"
+"¿Cuál es tu mayor desafío ahora mismo para conseguirlo?"
+"¿Cuánto tiempo llevas con eso?"`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p3",
+      titulo: "Agendar con el equipo",
+      texto: `"Perfecto, {nombre}. Por lo que me cuentas, creo que te puede ayudar mucho hablar con nuestro equipo especialista en IA, para que evalúen tu caso y veamos si podemos trabajar juntos. ¿Te parece?"
+Si vive en EE. UU.: "¿En qué estado te encuentras?"
+(Para cuadrar la hora de la cita.)
+"Te envío ahora el link para que agendes tu sesión. Revisa tu WhatsApp."
+(Le envías el link sin colgar.)`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p4",
+      titulo: "Blindar la cita",
+      texto: `"¿Me mandas una captura por WhatsApp cuando agendes, para asegurar que todo esté correcto en nuestro sistema?"
+Cuando envíe la captura: "Perfecto, {nombre}. Nos vemos el [día]. ¡Buen día!"`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p5",
+      titulo: "Si no contesta · Mensaje de WhatsApp",
+      texto: `"Hola {nombre}, soy {tu nombre}, del equipo de Cristian. ¿Cuándo te puedo llamar?"`,
+      checklist: [],
+      pistas: [],
+    },
+    {
+      id: "p6",
+      titulo: "Si no quiere agendar ahora",
+      texto: `"Te entiendo, {nombre}. Te mando por WhatsApp una clase de Cristian, su YouTube y su Instagram (@cristianews.ai). ¿Cuándo te vuelvo a llamar para ver cómo lo llevas?"`,
+      checklist: [],
+      pistas: [],
+    },
+  ],
+  objeciones: [
+    { id: "o1", objecion: "No me dio tiempo a ver la masterclass", respuesta: `"No pasa nada, {nombre}. ¿Qué te llevó a apuntarte? ¿Qué te gustaría conseguir con la IA?"
+(Sigues con el paso 2.)` },
+    { id: "o2", objecion: "Ahora no puedo", respuesta: `"Perfecto. ¿A qué hora te llamo hoy?"` },
+  ],
+};
+
+// El guion de base de cada pestaña del caller (sale mientras no se guarde otro en «Guiones»)
+export const GUION_BASE: Record<Exclude<TipoGuion, "biblioteca">, Guion> = { webinar: GUION_WEBINAR, post_webinar: GUION_POST_WEBINAR };
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const lineas = (v: unknown, max: number) => (Array.isArray(v) ? v.map((x) => texto(x, LIMITES.linea)).filter(Boolean).slice(0, max) : []);
