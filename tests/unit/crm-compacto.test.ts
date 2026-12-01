@@ -21,13 +21,14 @@ const lead = (i: number): LeadTarjeta => ({
   invertir: i % 9 ? null : "Sí, más de 1.000 $",
   oferta: i % 11 ? null : "biblioteca",
   ...(i % 13 ? {} : { otroPipeline: true }),
+  ...(i % 5 ? {} : { lanzamiento: true }),
 });
 
 describe("compactar los leads del CRM", () => {
   it("descompactar devuelve exactamente lo mismo", () => {
     const leads = Array.from({ length: 300 }, (_, i) => lead(i));
     // otroPipeline ausente = false (la tarjeta solo mira si es verdadero)
-    const esperado = leads.map((l) => ({ ...l, otroPipeline: !!l.otroPipeline }));
+    const esperado = leads.map((l) => ({ ...l, otroPipeline: !!l.otroPipeline, lanzamiento: !!l.lanzamiento }));
     expect(descompactarCrm(compactarCrm(leads))).toEqual(esperado);
   });
 

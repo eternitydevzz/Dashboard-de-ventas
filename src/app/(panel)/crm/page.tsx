@@ -92,7 +92,7 @@ export default async function CrmPage({ searchParams }: PageProps<"/crm">) {
   // La card solo necesita la respuesta de «invertir» (el popup pide el resto). Cristian, 14 nov (noche): la calcula la base
   // (columna leads.invertir, 20261118100000_leads_invertir.sql); antes se leían todas las respuestas (~1,3 MB por carga)
   type Fila = LeadTarjeta & { etapa_callers_id: string | null };
-  const CAMPOS = "id, nombre, apellido, email, telefono, pais, etapa_id, etapa_callers_id, caller_id, closer_id, estado_caller, creado_en, etiquetas, invertir, oferta";
+  const CAMPOS = "id, nombre, apellido, email, telefono, pais, etapa_id, etapa_callers_id, caller_id, closer_id, estado_caller, creado_en, etiquetas, invertir, oferta, lanzamiento";
 
   // Lo del pipeline elegido, también a la vez
   // C5 (13 nov): sin los números de las pestañas: se calculaban (2 consultas más por carga) y no se enseñaban desde el 13 oct

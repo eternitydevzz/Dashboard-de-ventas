@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 import { Video, ExternalLink } from "lucide-react";
 import { db, todas } from "@/lib/datos";
 import { fechaHora } from "@/lib/formato";
@@ -11,7 +12,7 @@ import { AccionesGrabacion, CuentasFathom, SincronizarFathom } from "./grabacion
 
 type SP = Record<string, string | string[] | undefined>;
 type Grab = { id: string; closer_id: string | null; titulo: string | null; url: string | null; share_url: string | null; inicio: string | null; cita_id: string | null; conciliacion: "pendiente" | "auto" | "manual" | "descartada"; motivo: string | null; resumen: string | null };
-type CitaG = { id: string; fecha: string; closer_id: string | null; leads: { id: string; nombre: string; apellido: string } | null };
+type CitaG = { id: string; fecha: string; closer_id: string | null; leads: { id: string; nombre: string; apellido: string; lanzamiento?: boolean } | null };
 const H = 3600_000;
 
 // 04 · Grabaciones (Fathom por API): Lista / Calendario · Todas / Pendientes / Conciliadas · periodo · Cuentas
@@ -22,7 +23,7 @@ export async function Grabaciones({ proyecto, sp, closerIds, closers, jefe, yo, 
   const rango = rangoNav(p.periodo, p.n, proyecto.zona_horaria, p.desde, p.hasta);
   const [grabs, citas, { data: cuentas }] = await Promise.all([
     todas<Grab>((a, b) => db().from("grabaciones").select("id, closer_id, titulo, url, share_url, inicio, cita_id, conciliacion, motivo, resumen").eq("proyecto_id", proyecto.id).in("closer_id", ids).order("inicio", { ascending: false }).order("id").range(a, b)),
-    todas<CitaG>((a, b) => db().from("citas").select("*, leads(id, nombre, apellido)").eq("proyecto_id", proyecto.id).in("closer_id", ids).order("id").range(a, b)),
+    todas<CitaG>((a, b) => db().from("citas").select("*, leads(id, nombre, apellido, lanzamiento)").eq("proyecto_id", proyecto.id).in("closer_id", ids).order("id").range(a, b)),
     db().from("cuentas_fathom").select("id, nombre, perfil_id, formato_titulo, sincronizado_en, ultimo_resultado").eq("proyecto_id", proyecto.id).in("perfil_id", jefe ? closers.map((c) => c.id).concat(ids) : [yo]),
   ]);
   const filtro = s("conc");
@@ -82,7 +83,7 @@ export async function Grabaciones({ proyecto, sp, closerIds, closers, jefe, yo, 
                       {(g.share_url || g.url) && <a href={g.share_url ?? g.url!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primario hover:underline">Ver en Fathom <ExternalLink className="h-3 w-3" /></a>}
                     </td>
                     {jefe && <td className="text-texto-2">{nCloser(g.closer_id)}</td>}
-                    <td>{c ? <Link prefetch={false} href={`/leads/${c.leads?.id}`} className="hover:text-primario">{nombre(c)}<div className="text-xs text-texto-3">{fechaHora(c.fecha, proyecto)}</div></Link> : <span className="text-xs text-texto-3">{g.motivo ?? "—"}</span>}</td>
+                    <td>{c ? <Link prefetch={false} href={`/leads/${c.leads?.id}`} className="hover:text-primario">{nombre(c)}<EstrellaLanzamiento si={c.leads?.lanzamiento} /><div className="text-xs text-texto-3">{fechaHora(c.fecha, proyecto)}</div></Link> : <span className="text-xs text-texto-3">{g.motivo ?? "—"}</span>}</td>
                     <td><Insignia tono={ETQ[g.conciliacion][1]}>{ETQ[g.conciliacion][0]}</Insignia>{c && g.motivo && <div className="text-[11px] text-texto-3">{g.motivo}</div>}</td>
                     <td className="text-right"><AccionesGrabacion id={g.id} unida={!!g.cita_id} descartada={g.conciliacion === "descartada"} opciones={g.cita_id ? [] : opciones(g)} /></td>
                   </tr>

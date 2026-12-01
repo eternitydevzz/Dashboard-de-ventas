@@ -14,8 +14,9 @@ import { buscaCola, descompactarRespuestas, ordenarCola, type CampoOrden, type O
 import { colorEstado } from "@/lib/estados-caller";
 import { conZona } from "@/app/(panel)/perfil/foto-zona";
 import { nombreZona } from "@/lib/zona-persona";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 
-export type LeadCola = Pick<Lead, "id" | "nombre" | "apellido" | "email" | "telefono" | "pais" | "estado_caller" | "llamar_en" | "creado_en" | "respuestas" | "pipeline_id"> & { puntos: number };
+export type LeadCola = Pick<Lead, "id" | "nombre" | "apellido" | "email" | "telefono" | "pais" | "estado_caller" | "llamar_en" | "creado_en" | "respuestas" | "pipeline_id" | "lanzamiento"> & { puntos: number };
 // Ola 2: llega con las respuestas compactas (lib/cola.ts) y aquí se rehacen
 type LeadEnviado = Omit<LeadCola, "respuestas"> & { r: RespuestasCompactas };
 
@@ -226,7 +227,7 @@ export function ColaCaller({
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[11.5px] font-bold sm:grid" style={{ background: `color-mix(in srgb, ${c} 16%, var(--panel-2))` }}>{iniciales(nombreDe(l))}</span>
                         <div className="min-w-0">
-                          <div className="truncate font-semibold">{nombreDe(l)}</div>
+                          <div className="flex min-w-0 items-center font-semibold"><span className="truncate">{nombreDe(l)}</span><EstrellaLanzamiento si={l.lanzamiento} /></div>
                           <div className="flex items-center gap-1 truncate text-[11.5px] text-texto-3"><span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: c }} />{ETIQUETA_ESTADO_CALLER[l.estado_caller] ?? l.estado_caller}{l.estado_caller === "llamar_luego" && l.llamar_en && <span className="font-semibold text-texto-2"> · {fechaHora(l.llamar_en, { zona_horaria: zona })}</span>}</div>
                         </div>
                       </div>
@@ -279,7 +280,7 @@ export function ColaCaller({
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl border border-white/30 bg-white/20 text-[15px] font-bold" aria-hidden>{iniciales(nombreDe(seleccionado))}</span>
                   <div className="min-w-0">
-                    <h2 className="text-[19px] font-semibold leading-tight">{nombreDe(seleccionado)}</h2>
+                    <h2 className="text-[19px] font-semibold leading-tight">{nombreDe(seleccionado)}<EstrellaLanzamiento si={seleccionado.lanzamiento} /></h2>
                     {seleccionado.telefono && <div className="mt-0.5 text-[14.5px] font-semibold tabular-nums">{seleccionado.telefono}</div>}
                     <div className="mt-0.5 break-words text-xs text-white/85">
                       {[nombrePais(seleccionado.pais), seleccionado.email?.trim(), `Entró el ${dia.format(new Date(seleccionado.creado_en))}, ${hora.format(new Date(seleccionado.creado_en))}${conZona(rol) ? ` (hora de ${nombreZona(zona)})` : ""}`, seleccionado.pipeline_id ? nombresPipeline[seleccionado.pipeline_id] : null].filter(Boolean).join(" · ")}

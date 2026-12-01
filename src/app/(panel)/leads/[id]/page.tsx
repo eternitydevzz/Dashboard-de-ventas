@@ -1,4 +1,5 @@
 import { ETIQUETA_ESTADO } from "@/lib/estados-caller";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 import { COLUMNAS_FICHA, limpiarFicha } from "@/lib/ficha-cualificacion";
 import Link from "next/link";
 import { cargarGuion, rolDelGuion } from "@/lib/guiones-datos";
@@ -99,7 +100,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   return (
     <>
       <Cabecera
-        titulo={nombreCompleto}
+        titulo={<>{nombreCompleto}<EstrellaLanzamiento si={lead.lanzamiento} /></>}
         subtitulo={
           <span className="flex flex-wrap items-center gap-2">
             <Link href={jefe ? `/crm${pipeline ? `?pipeline=${pipeline.id}` : ""}` : perfil.rol === "closer" ? "/closer/llamadas" : "/caller"} className="inline-flex items-center gap-1 text-primario hover:underline">

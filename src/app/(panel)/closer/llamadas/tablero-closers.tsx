@@ -32,6 +32,7 @@ type TarjetaCitaC = {
   estado: EstadoCita;
   natural: ClaveCloser | null; // la columna que le toca por su estado
   nombre: string;
+  lanzamiento?: boolean; // 1 dic: ☆ blanca
   telefono: string | null;
   pais: string | null; // 1b: el país del lead
   fechaTxt: string;
@@ -41,7 +42,7 @@ type TarjetaCitaC = {
   pasada: boolean;
   recuperar: boolean; // 3 nov: sin closer del equipo y sin resultado → en rojo
 };
-type TarjetaVentaC = { id: string; lead_id: string; nombre: string; detalle: string; facturacionTxt: string; faltaTxt: string; pendiente: number; cobrado: number; devuelta: boolean };
+type TarjetaVentaC = { id: string; lead_id: string; nombre: string; lanzamiento?: boolean; detalle: string; facturacionTxt: string; faltaTxt: string; pendiente: number; cobrado: number; devuelta: boolean };
 export type ColumnaC = { id: string; clave: ClaveCloser | null; t: string; d?: string; color: string; citas: TarjetaCitaC[]; ventas: TarjetaVentaC[] };
 
 type Item = { clase: "cita"; cita: TarjetaCitaC; origen: string } | { clase: "venta"; venta: TarjetaVentaC; origen: string };
@@ -238,6 +239,7 @@ export function TableroClosers({
                     key={v.id}
                     leadId={v.lead_id}
                     nombre={v.nombre}
+                    lanzamiento={v.lanzamiento}
                     arriba={<span className="shrink-0 text-xs tabular-nums">{v.facturacionTxt}</span>}
                     arrastrable={!fija(v.id)}
                     onArrastrar={(e) => e.dataTransfer.setData("text/plain", JSON.stringify({ clase: "venta", id: v.id, origen: col.id }))}
@@ -374,6 +376,7 @@ function TarjetaCita({ c, origen, soloMirar, columnas, ocupado, onMover }: { c: 
     <TarjetaCrm
       leadId={c.lead_id}
       nombre={c.nombre}
+      lanzamiento={c.lanzamiento}
       telefono={c.telefono}
       pais={c.pais}
       arriba={c.closer ? <span className={`chip shrink-0 ${c.recuperar ? "bg-mal text-white" : "bg-panel-2 text-texto-3"}`}>{c.recuperar ? `Recuperar · ${c.closer}` : c.closer}</span> : undefined}

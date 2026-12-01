@@ -194,6 +194,7 @@ describe("Popup del lead por GET (no espera en la fila de las acciones)", () => 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       nombre: "Lead A",
+      lanzamiento: false,
       telefono: null,
       pais: null,
       email: null,

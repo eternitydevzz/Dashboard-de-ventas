@@ -4,6 +4,7 @@ import { useState, type DragEvent, type MouseEvent, type ReactNode } from "react
 import { Phone, Mail } from "lucide-react";
 import { PopupLead } from "@/components/popup-lead";
 import { nombrePais } from "@/lib/formato";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 
 // Tarjeta común del CRM (Fase 4, como GHL): la misma en los pipelines de origen, «Callers» y «Closers».
 // Arriba el nombre y la casilla para las acciones masivas; debajo teléfono y email; después las
@@ -25,6 +26,7 @@ export function TarjetaCrm({
   marcada,
   onMarcar,
   alerta,
+  lanzamiento,
 }: {
   leadId: string;
   nombre: string;
@@ -39,6 +41,7 @@ export function TarjetaCrm({
   apagada?: boolean; // mientras se arrastra
   marcada?: boolean;
   onMarcar?: () => void; // sin esto, no hay casilla
+  lanzamiento?: boolean; // 1 dic: ☆ blanca junto al nombre
   alerta?: boolean; // 3 nov (Cristian, boceto B): toda la tarjeta en rojo suave (cita por recuperar)
 }) {
   const [popup, setPopup] = useState(false);
@@ -76,7 +79,7 @@ export function TarjetaCrm({
             aria-label={`Seleccionar a ${nombre}`}
           />
         )}
-        <span className="min-w-0 flex-1 truncate font-medium">{nombre || "Sin nombre"}</span>
+        <span className="flex min-w-0 flex-1 items-center font-medium"><span className="truncate">{nombre || "Sin nombre"}</span><EstrellaLanzamiento si={lanzamiento} /></span>
         {arriba}
       </div>
       {(telefono || email) && (

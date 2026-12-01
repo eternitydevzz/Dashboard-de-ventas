@@ -21,6 +21,7 @@ type Fila = [
   invertir: number,
   oferta: number,
   otroPipeline: 0 | 1,
+  lanzamiento: 0 | 1,
 ];
 export type LeadsCrm = { ids: string[]; textos: string[]; filas: Fila[] };
 
@@ -59,6 +60,7 @@ export function compactarCrm(leads: LeadTarjeta[]): LeadsCrm {
     textos.pos(l.invertir),
     textos.pos(l.oferta),
     l.otroPipeline ? 1 : 0,
+    l.lanzamiento ? 1 : 0,
   ]);
   return { ids: ids.valores, textos: textos.valores, filas };
 }
@@ -66,7 +68,7 @@ export function compactarCrm(leads: LeadTarjeta[]): LeadsCrm {
 export function descompactarCrm({ ids, textos, filas }: LeadsCrm): LeadTarjeta[] {
   const id = (i: number) => (i >= 0 ? ids[i] : null);
   const texto = (i: number) => (i >= 0 ? textos[i] : null);
-  return filas.map(([lid, nombre, apellido, email, telefono, pais, etapa, caller, closer, estado, alta, etiquetas, invertir, oferta, otro]) => ({
+  return filas.map(([lid, nombre, apellido, email, telefono, pais, etapa, caller, closer, estado, alta, etiquetas, invertir, oferta, otro, lanzamiento]) => ({
     id: lid,
     nombre,
     apellido,
@@ -82,5 +84,6 @@ export function descompactarCrm({ ids, textos, filas }: LeadsCrm): LeadTarjeta[]
     invertir: texto(invertir),
     oferta: texto(oferta),
     otroPipeline: otro === 1,
+    lanzamiento: lanzamiento === 1,
   }));
 }

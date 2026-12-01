@@ -11,6 +11,7 @@ import { ETIQUETA_OFERTA, OFERTAS, PREGUNTAS_BIBLIOTECA, esDeBiblioteca, pregunt
 import { PREFIJO_ETIQUETA } from "@/lib/canal";
 import { Kpi, Seccion } from "@/components/ui";
 import { EmbudoVidrio } from "@/components/embudo-vidrio";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 
 // Qué cuenta cada paso del embudo (sale al pasar el ratón); las reglas son las de KPIs (lib/leads-vista.ts → marcasEmbudo)
 const DETALLE_PASO = [
@@ -311,7 +312,7 @@ function TablaLeads({ leads, pipelines, etapas, gente, fuente, zona }: { leads: 
             {ordenadas.slice(0, limite).map(({ l, r, otras, canal, d }) => (
               <tr key={l.id} tabIndex={0} className="cursor-pointer hover:bg-panel-2" onClick={(e) => !(e.target as HTMLElement).closest("a") && setFicha(l)} onKeyDown={(e) => e.key === "Enter" && setFicha(l)}>
                 <td><OfertaChip oferta={l.oferta} /></td>
-                <td className="whitespace-nowrap font-medium">{l.nombre || <span className="text-texto-3">Sin nombre</span>}</td>
+                <td className="whitespace-nowrap font-medium">{l.nombre || <span className="text-texto-3">Sin nombre</span>}<EstrellaLanzamiento si={l.lanzamiento} /></td>
                 <td className="whitespace-nowrap">{l.telefono ?? "—"}</td>
                 <td className="whitespace-nowrap">{nombrePais(l.pais)}</td>
                 <td>{l.email ? <a href={`mailto:${l.email}`} className="text-primario hover:underline">{l.email}</a> : "—"}</td>

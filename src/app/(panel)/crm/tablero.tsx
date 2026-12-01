@@ -1,5 +1,6 @@
 "use client";
 
+import { EstrellaLanzamiento } from "@/components/estrellas";
 import Link from "next/link";
 import { sinVaciar } from "@/components/sin-vaciar";
 import { useRouter } from "next/navigation";
@@ -77,6 +78,7 @@ export type LeadTarjeta = {
   invertir: string | null; // la respuesta de «¿puedes invertir?» (13 oct: la card ya no recibe todas las respuestas)
   oferta?: string | null; // bloque A
   otroPipeline?: boolean; // Fase 4: tarjeta en un pipeline que no es el suyo principal
+  lanzamiento?: boolean; // 1 dic: ☆ blanca
 };
 
 type Persona = { id: string; nombre: string };
@@ -701,6 +703,7 @@ function Tarjeta({
     <TarjetaCrm
       leadId={lead.id}
       nombre={`${lead.nombre} ${lead.apellido}`.trim()}
+      lanzamiento={lead.lanzamiento}
       telefono={lead.telefono}
       pais={lead.pais}
       email={lead.email}
@@ -912,7 +915,7 @@ function VistaLista({
                       aria-label="Seleccionar lead"
                     />
                   </td>
-                  <td><Link href={`/leads/${l.id}`} className="font-medium hover:text-primario">{`${l.nombre} ${l.apellido}`.trim()}</Link><div className="text-xs text-texto-3">{l.email}</div></td>
+                  <td><Link href={`/leads/${l.id}`} className="font-medium hover:text-primario">{`${l.nombre} ${l.apellido}`.trim()}</Link><EstrellaLanzamiento si={l.lanzamiento} /><div className="text-xs text-texto-3">{l.email}</div></td>
                   <td className="whitespace-nowrap text-texto-2">{l.telefono}</td>
                   <td className="whitespace-nowrap text-texto-2">{nombrePais(l.pais)}</td>
                   <td>{e ? <span className="chip" style={{ background: `${e.color}22`, color: e.color }}>{e.nombre}</span> : "—"}</td>

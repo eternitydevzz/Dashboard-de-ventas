@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EstrellaLanzamiento } from "@/components/estrellas";
 import { PhoneCall } from "lucide-react";
 import { esJefe } from "@/lib/auth";
 import { exigirPagina } from "@/lib/permisos";
@@ -11,7 +12,7 @@ import { BarraPeriodo, FiltroUrl } from "@/components/barra-periodo";
 import { VerEstrellas } from "@/components/estrellas";
 import { Reintentar, SincronizarLlamadas } from "./cliente";
 
-type L = { id: string; perfil_id: string | null; lead_id: string | null; fecha: string | null; duracion: number | null; direccion: string | null; estado: string; error: string | null; puntuacion: number | null; analisis: { resumen?: string; interes?: number } | null; fuente: string | null; leads: { nombre: string; apellido: string } | null };
+type L = { id: string; perfil_id: string | null; lead_id: string | null; fecha: string | null; duracion: number | null; direccion: string | null; estado: string; error: string | null; puntuacion: number | null; analisis: { resumen?: string; interes?: number } | null; fuente: string | null; leads: { nombre: string; apellido: string; lanzamiento?: boolean } | null };
 const ESTADO = { pendiente: ["En cola", "neutro"], procesando: ["Procesando…", "neutro"], hecho: ["Analizada", "ok"], error: ["Error", "mal"], sin_audio: ["Sin audio", "aviso"] } as const;
 
 // Llamadas de GHL grabadas, transcritas y analizadas (V2-11). Jefes: todas; el resto, las suyas.
@@ -25,7 +26,7 @@ export default async function LlamadasGrabadas({ searchParams }: PageProps<"/cal
   const [gente, filas, { data: pg }] = await Promise.all([
     equipo(proyecto.id),
     todas<L>((a, b) => {
-      let q = db().from("llamadas_ghl").select("*, leads(nombre, apellido)").eq("proyecto_id", proyecto.id).order("fecha", { ascending: false });
+      let q = db().from("llamadas_ghl").select("*, leads(nombre, apellido, lanzamiento)").eq("proyecto_id", proyecto.id).order("fecha", { ascending: false });
       if (!jefe) q = q.eq("perfil_id", perfil.id);
       else if (quien === "sin") q = q.is("perfil_id", null);
       else if (quien) q = q.eq("perfil_id", quien);
@@ -58,7 +59,7 @@ export default async function LlamadasGrabadas({ searchParams }: PageProps<"/cal
                   <tr key={f.id}>
                     <td className="whitespace-nowrap"><Link href={`/caller/grabadas/${f.id}`} className="hover:text-primario">{f.fecha ? fechaHora(f.fecha, proyecto) : "—"}</Link></td>
                     {jefe && <td className="text-texto-2">{nombre(f.perfil_id)}</td>}
-                    <td>{f.lead_id && f.leads ? <Link href={`/leads/${f.lead_id}`} className="hover:text-primario">{`${f.leads.nombre} ${f.leads.apellido ?? ""}`.trim()}</Link> : <span className="text-xs text-texto-3">Contacto no está en la app</span>}</td>
+                    <td>{f.lead_id && f.leads ? <Link href={`/leads/${f.lead_id}`} className="hover:text-primario">{`${f.leads.nombre} ${f.leads.apellido ?? ""}`.trim()}<EstrellaLanzamiento si={f.leads.lanzamiento} /></Link> : <span className="text-xs text-texto-3">Contacto no está en la app</span>}</td>
                     <td className="text-right tabular-nums">{Math.round((f.duracion ?? 0) / 60)} min</td>
                     <td>{f.analisis?.interes ? <VerEstrellas n={f.analisis.interes} quien="caller" /> : "—"}</td>
                     <td className="text-right font-semibold tabular-nums text-oro">{f.puntuacion ?? "—"}</td>

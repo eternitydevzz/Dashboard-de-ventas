@@ -89,6 +89,7 @@ export type Lead = {
   quiz_score: number | null;
   datos: Record<string, unknown>;
   estrellas_caller: number | null;
+  lanzamiento?: boolean; // 1 dic: estuvo en un pipeline «Webinar Ads»/«Lanzamiento» (☆ blanca)
   oferta?: "vip_empresas" | "vip" | "empresas" | "grupal" | "membresia" | null; // bloque A: según el formulario de la Biblioteca
 };
 

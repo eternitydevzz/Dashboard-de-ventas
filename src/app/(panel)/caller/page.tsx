@@ -27,7 +27,7 @@ import { BarraDeslizable } from "@/components/barra-deslizable";
 const FILTROS = ESTADOS_CALLER.map((e) => ({ v: e.v, t: e.t }));
 
 // Cristian, 14 nov (Ola 2): sin `etiquetas` (la cola no las enseña)
-const CAMPOS_COLA = "id, nombre, apellido, email, telefono, pais, estado_caller, llamar_en, creado_en, respuestas, pipeline_id"; // C5: + pipeline (su nombre sale en la cabecera del lead)
+const CAMPOS_COLA = "id, nombre, apellido, email, telefono, pais, estado_caller, llamar_en, creado_en, respuestas, pipeline_id, lanzamiento"; // C5: + pipeline (su nombre sale en la cabecera del lead)
 // Velocidad (13 nov 2026): productos, scoring y pipelines casi no cambian y se pedían en cada carga y cada guardado de
 // cada persona. Se comparten 1 minuto (lib/memoria.ts; se borran al guardarlos). Si falla no se guarda y sale vacío, como antes.
 function deMemoria<T>(clave: string, leer: () => PromiseLike<{ data: T | null; error: { message: string } | null }>) {
@@ -38,7 +38,7 @@ function deMemoria<T>(clave: string, leer: () => PromiseLike<{ data: T | null; e
   }).catch((e) => (console.error(`[callers] ${clave}`, e instanceof Error ? e.message : e), null));
 }
 
-type LeadCola = Pick<Lead, "id" | "nombre" | "apellido" | "email" | "telefono" | "pais" | "estado_caller" | "llamar_en" | "creado_en" | "respuestas" | "pipeline_id">;
+type LeadCola = Pick<Lead, "id" | "nombre" | "apellido" | "email" | "telefono" | "pais" | "estado_caller" | "llamar_en" | "creado_en" | "respuestas" | "pipeline_id" | "lanzamiento">;
 
 export default async function CallerPage({ searchParams }: PageProps<"/caller">) {
   const { perfil, proyecto, tiene } = await exigirPagina("cola"); // H5
