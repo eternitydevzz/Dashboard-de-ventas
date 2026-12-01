@@ -1,5 +1,6 @@
 "use client";
 
+import { enlaceWsp } from "@/lib/wsp";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, ClipboardList, Copy, ExternalLink, Gift, Lightbulb, MessageSquare, Search, ShieldQuestion, ShoppingCart, X } from "lucide-react";
 import { Modal } from "@/components/modal";
@@ -191,7 +192,7 @@ export function GuionLlamada({
           </div>
           <div className="order-3 flex flex-wrap items-center gap-2 sm:order-none">
             {telWsp && (
-              <a href={`https://wa.me/${telWsp}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-[#25D366] bg-[#25D366]/10 px-3 py-1.5 text-[12.5px] font-bold text-ok-texto hover:bg-[#25D366]/20">
+              <a href={enlaceWsp(telWsp, nombreLead, miNombre)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-[#25D366] bg-[#25D366]/10 px-3 py-1.5 text-[12.5px] font-bold text-ok-texto hover:bg-[#25D366]/20">
                 <LogoWsp /> Abrir en wsp
               </a>
             )}

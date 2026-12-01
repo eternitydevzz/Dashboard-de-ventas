@@ -1,5 +1,6 @@
 "use client";
 
+import { enlaceWsp } from "@/lib/wsp";
 import { startTransition, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { Clock, MessageCircle, ShoppingCart, StickyNote, ScrollText, Check, Link2, FolderOpen, CircleX, Repeat, CalendarDays, CalendarCheck, Ban, type LucideIcon } from "lucide-react";
 import { anadirNota, borrarNotaReciente, confirmarAgenda, deshacerResultado, registrarLlamada, registrarVenta, type PasoResultado, type ResultadoSimple } from "@/app/(panel)/leads/acciones";
@@ -323,7 +324,7 @@ export function AccionesLead({
               </button>
             )}
             {/* F9 (plan Callers): abrir WhatsApp ya no apunta nada; lo apunta el resultado «Wsp enviado» */}
-            {telLimpio && <a href={`https://wa.me/${telLimpio}`} target="_blank" rel="noreferrer" className={bv} aria-label="WhatsApp"><MessageCircle className="h-4 w-4" /> Wsp</a>}
+            {telLimpio && <a href={enlaceWsp(telLimpio, nombreLead, miNombre)} target="_blank" rel="noreferrer" className={bv} aria-label="WhatsApp"><MessageCircle className="h-4 w-4" /> Wsp</a>}
             {linkAgenda && <button type="button" className={bv} onClick={() => void copiarLinkAgenda()}><Link2 className="h-4 w-4" /> Copiar link agenda</button>}
             <a href="/recursos" target="_blank" rel="noreferrer" className={bv}><FolderOpen className="h-4 w-4" /> Recursos</a>
             {/* Cristian (7 nov, tras verlo en la app): sin «Nota» ni «Venta» en la cabecera de la cola */}
@@ -390,7 +391,7 @@ export function AccionesLead({
           </button>
         )}
         {telLimpio && (
-          <a href={`https://wa.me/${telLimpio}`} target="_blank" rel="noreferrer" className={`${boton} text-ok-texto`}>
+          <a href={enlaceWsp(telLimpio, nombreLead, miNombre)} target="_blank" rel="noreferrer" className={`${boton} text-ok-texto`}>
             <MessageCircle className="h-4 w-4" /> Wsp
           </a>
         )}
