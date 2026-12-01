@@ -5,6 +5,11 @@
 export const ESTADOS_CALLER = [
   { v: "nuevo", t: "Leads", color: "#64748b" },
   { v: "wsp_enviado", t: "Wsp enviado", color: "#15924a" },
+  // Cristian, 1 dic: temperatura de los leads de lanzamiento (☆), solo en la vista «Lanzamientos» (migración 20261201140000)
+  { v: "frio", t: "Frío", color: "#5b8def" },
+  { v: "curioso", t: "Curioso", color: "#9b6bdb" },
+  { v: "interesado", t: "Interesado", color: "#d9930d" },
+  { v: "oportunidad", t: "Oportunidad", color: "#e0457b" },
   { v: "no_interesa", t: "No interesa", color: "#d0303f" },
   { v: "seguimiento", t: "Seguimiento", color: "#c98a12" },
   { v: "llamar_luego", t: "Llamar luego", color: "#c46a08" },
@@ -22,11 +27,19 @@ export type EstadoCaller = (typeof ESTADOS_CALLER)[number]["v"];
 export const BOTONES_RESULTADO = ["link_enviado", "wsp_enviado", "no_interesa", "seguimiento", "llamar_luego", "agendado", "confirma_agenda", "descartado"] as const;
 export type BotonResultado = (typeof BOTONES_RESULTADO)[number];
 
+// Cristian, 1 dic: la cola tiene dos vistas. «Evergreen» = leads sin ☆ con las columnas de siempre; «Lanzamientos» = los ☆.
+export const TEMPERATURAS = ["frio", "curioso", "interesado", "oportunidad"] as const;
+export const COLUMNAS_EVERGREEN: readonly EstadoCaller[] = ["nuevo", "wsp_enviado", "no_interesa", "seguimiento", "llamar_luego", "link_enviado", "agendado", "confirma_agenda", "reagendado", "descartado", "vendido"];
+export const COLUMNAS_LANZAMIENTO: readonly EstadoCaller[] = ["nuevo", "wsp_enviado", ...TEMPERATURAS, "no_interesa", "link_enviado", "agendado", "reagendado", "vendido"];
+// Botones de los ☆, en el orden de Cristian. «agendar_manual» no es un estado: el caller elige closer y hora libre (acaba en «Agendado»).
+export const BOTONES_LANZAMIENTO = ["wsp_enviado", ...TEMPERATURAS, "no_interesa", "agendado", "link_enviado", "agendar_manual"] as const;
+export const columnasDe = (lanzamiento: boolean | null | undefined) => (lanzamiento ? COLUMNAS_LANZAMIENTO : COLUMNAS_EVERGREEN);
+
 // Punto 16: «contacto» = el lead avanzó (hablaste con él). «No responde» (historial) no cuenta. Desde el 10 nov «Wsp enviado» y
 // «Link de agenda» apuntan una llamada y sí cuentan (ver esContacto).
-export const AVANZAN: ReadonlySet<string> = new Set(["no_interesa", "seguimiento", "llamar_luego", "agendado", "confirma_agenda", "reagendado", "vendido"]);
+export const AVANZAN: ReadonlySet<string> = new Set(["frio", "curioso", "interesado", "oportunidad", "no_interesa", "seguimiento", "llamar_luego", "agendado", "confirma_agenda", "reagendado", "vendido"]);
 // Estrellas de cómo fue la llamada (2 a 5), como hoy (Cristian, 7 nov). Se copian a la cita del closer.
-export const CON_ESTRELLAS: ReadonlySet<string> = new Set(["llamar_luego", "no_interesa", "seguimiento", "agendado"]);
+export const CON_ESTRELLAS: ReadonlySet<string> = new Set(["frio", "curioso", "interesado", "oportunidad", "llamar_luego", "no_interesa", "seguimiento", "agendado"]);
 
 // Una actividad del historial ¿es un contacto? Desde el 7 nov los botones apuntan «cambio_etapa» con el estado nuevo;
 // antes, «llamada» con su resultado (todo menos «no_contesta» era contestar).
