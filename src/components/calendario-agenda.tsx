@@ -114,7 +114,7 @@ export function CalendarioAgenda({ leadId, closerId }: { leadId?: string; closer
       </div>
       <p className="flex gap-2 rounded-xl border border-borde bg-panel-2 px-3 py-2.5 text-xs text-texto-2">
         <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-texto-3" />
-        <span><b>Closer:</b> lo pone la app con la rotación ({datos.closer}). Solo salen sus horas libres.</span>
+        <span><b>Closer:</b> {closerId ? datos.closer : `lo pone la app con la rotación (${datos.closer})`}. Solo salen sus horas libres.</span>
       </p>
     </div>
   );
