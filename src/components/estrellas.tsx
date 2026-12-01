@@ -52,12 +52,12 @@ export function SelectorEstrellas({ quien, name = "estrellas", opcional = false 
 }
 
 // Cristian, 1 dic: ☆ blanca junto al nombre = lead de lanzamiento (vino de un pipeline «Webinar Ads»/«Lanzamiento»).
-// Rellena y blanca para no confundirla con las de calificación (doradas).
+// Rellena y blanca para no confundirla con las de calificación (doradas); borde gris para que se vea también en tema claro.
 export function EstrellaLanzamiento({ si }: { si: boolean | null | undefined }) {
   if (!si) return null;
   return (
     <span className="ml-1 inline-flex shrink-0 align-[-2px]" title="Lead de lanzamiento (ads)">
-      <Star className="h-3.5 w-3.5 fill-white text-white" aria-hidden />
+      <Star className="h-3.5 w-3.5 fill-white text-texto-3" aria-hidden />
       <span className="sr-only">Lead de lanzamiento</span>
     </span>
   );
