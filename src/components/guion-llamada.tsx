@@ -262,14 +262,14 @@ export function GuionLlamada({
                   {g.regalos.map((r) => (
                     <div key={r.url} className="flex items-center gap-2 rounded-xl border border-borde bg-panel px-3 py-2">
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={r.url}>{r.nombre}</span>
-                      <button type="button" className="inline-flex items-center gap-1 rounded-lg border border-borde bg-panel-2 px-2 py-1 text-xs font-semibold text-texto-2 hover:text-texto" aria-label={`Copiar el link de ${r.nombre}`} onClick={async () => {
+                      {!r.soloAbrir && <button type="button" className="inline-flex items-center gap-1 rounded-lg border border-borde bg-panel-2 px-2 py-1 text-xs font-semibold text-texto-2 hover:text-texto" aria-label={`Copiar el link de ${r.nombre}`} onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(r.url);
                           toast(`Link de ${r.nombre} copiado`);
                         } catch {
                           toast(`No se pudo copiar. Cópialo a mano: ${r.url}`, "error");
                         }
-                      }}><Copy className="h-3.5 w-3.5" /> Copiar</button>
+                      }}><Copy className="h-3.5 w-3.5" /> Copiar</button>}
                       <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-borde bg-panel-2 px-2 py-1 text-xs font-semibold text-primario hover:underline" aria-label={`Abrir ${r.nombre}`}><ExternalLink className="h-3.5 w-3.5" /> Abrir</a>
                     </div>
                   ))}

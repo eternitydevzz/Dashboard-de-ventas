@@ -10,6 +10,7 @@ describe("Regalos del guion", () => {
     expect(g.regalos.map((r) => r.url)).toEqual([
       ...[1, 2, 3, 4, 5, 6, 7].map((n) => `https://clase.codigomaestria.com/regalo-esp-${n}`),
       "https://chat.whatsapp.com/BxvlRB444imEHSdGqWnP5p",
+      "https://drive.google.com/drive/folders/115wxjVGImY7hOw4aXpiyeIcFCuO5soOc",
     ]);
   });
 
@@ -20,7 +21,16 @@ describe("Regalos del guion", () => {
     expect(g.regalos.map((r) => r.url)).toEqual([
       ...[1, 2, 3, 4, 5, 6, 7].map((n) => `https://clase.codigomaestria.com/regalo-usa-${n}`),
       "https://chat.whatsapp.com/E4QoYZS6TA20fgTFUobR2F",
+      "https://drive.google.com/drive/folders/115wxjVGImY7hOw4aXpiyeIcFCuO5soOc",
     ]);
+  });
+
+  it("«Videos» va al final de cada lista y solo se puede abrir (sin copiar); el resto, con copiar", () => {
+    for (const g of regalosPara(null, false)) {
+      const ultimo = g.regalos[g.regalos.length - 1];
+      expect(ultimo).toMatchObject({ nombre: "Videos", soloAbrir: true });
+      expect(g.regalos.slice(0, -1).every((r) => !r.soloAbrir)).toBe(true);
+    }
   });
 
   it("los jefes y quien no eligió equipo ven los dos", () => {
