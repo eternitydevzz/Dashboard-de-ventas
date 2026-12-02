@@ -19,6 +19,8 @@ import { GraficoLeads } from "@/components/grafico-leads";
 import { AnilloPartes } from "@/components/anillo-partes";
 import { PREFIJO_ETIQUETA } from "@/lib/canal";
 import { DETALLE_PASO } from "./leads";
+import { AccionesLeads } from "./leads-acciones";
+import { Modal } from "@/components/modal";
 
 // Cristian, 2 dic 2026: KPIs → «Lanzamientos». Los leads ☆ (este webinar y los futuros: todo pipeline «webinar ads» o
 // «lanzamiento»), con sus pipelines y columnas, las columnas del caller y sus formularios. Mismos datos que «Leads»
@@ -49,6 +51,7 @@ function Contenido({ barra, vista, desde, hasta, zona }: { barra: React.ReactNod
   const pipelines = useMemo(() => vista.pipelines.filter((p) => esPipelineLanzamiento(p.nombre)), [vista]);
   const [fuente, setFuente] = useState<string | null>(null);
   const [pais, setPais] = useState("");
+  const [paisVentana, setPaisVentana] = useState<string | null>(null); // clic en el mapa = ventana con sus leads, como «Leads»
   const [sinCaller, setSinCaller] = useState(false);
   const [q, setQ] = useState("");
 
@@ -127,7 +130,7 @@ function Contenido({ barra, vista, desde, hasta, zona }: { barra: React.ReactNod
       </Seccion>
 
       <Seccion titulo="Mapa">
-        <MapaPaises paises={repartir(visibles, paisDe, SIN_PAIS).map((p) => ({ pais: p.t, n: p.n }))} alElegir={setPais} />
+        <MapaPaises paises={repartir(visibles, paisDe, SIN_PAIS).map((p) => ({ pais: p.t, n: p.n }))} alElegir={setPaisVentana} />
       </Seccion>
       <Seccion>
         <div className="grid gap-5 lg:grid-cols-2 lg:gap-0">
@@ -179,6 +182,16 @@ function Contenido({ barra, vista, desde, hasta, zona }: { barra: React.ReactNod
       <Seccion titulo="Todos los datos">
         <TablaLanzamiento leads={visibles} vista={vista} fuente={fuente} zona={zona} gente={gente} />
       </Seccion>
+      {paisVentana && (
+        <Modal titulo={`${nombrePais(paisVentana)} · ${visibles.filter((x) => paisDe(x) === paisVentana).length.toLocaleString("es-ES")} leads ☆`} onCerrar={() => setPaisVentana(null)} ancho="max-w-6xl">
+          <div className="mb-3 flex flex-wrap justify-end gap-2">
+            <AccionesLeads leads={visibles.filter((x) => paisDe(x) === paisVentana)} pipelines={vista.pipelines} etapas={etapas} gente={gente} fuente={fuente} zona={zona} callers={gente.filter((g) => g.rol === "caller" && !g.baja)} repartir={`Repartir ${nombrePais(paisVentana)}`} />
+          </div>
+          <div className="-mx-5 max-h-[65vh] overflow-y-auto px-5">
+            <TablaLanzamiento leads={visibles.filter((x) => paisDe(x) === paisVentana)} vista={vista} fuente={fuente} zona={zona} gente={gente} />
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
