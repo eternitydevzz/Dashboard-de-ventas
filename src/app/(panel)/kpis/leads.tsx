@@ -14,7 +14,7 @@ import { EmbudoVidrio } from "@/components/embudo-vidrio";
 import { EstrellaLanzamiento } from "@/components/estrellas";
 
 // Qué cuenta cada paso del embudo (sale al pasar el ratón); las reglas son las de KPIs (lib/leads-vista.ts → marcasEmbudo)
-const DETALLE_PASO = [
+export const DETALLE_PASO = [
   "Los leads elegidos arriba (fuente, periodo, país…).",
   "Tienen una llamada o un WhatsApp apuntado, o agendaron.",
   "Contestaron una llamada (no «no contesta»), o agendaron.",

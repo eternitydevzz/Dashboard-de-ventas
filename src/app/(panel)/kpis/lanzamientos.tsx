@@ -5,7 +5,7 @@ import { CalendarCheck, Eye, Flame, GraduationCap, PhoneCall, Search, ShoppingCa
 import type { ConError } from "@/lib/resultado";
 import { descompactarLeads, type LeadVista } from "@/lib/leads-vista";
 import type { LeadsCompactos } from "@/lib/leads-vista";
-import { cifras, compararFuentes, filtrarLeads, filtrarSinFuente, paisDe, repartir } from "@/lib/leads-cifras";
+import { cifras, compararFuentes, embudo, filtrarLeads, filtrarSinFuente, paisDe, repartir, serieLeads } from "@/lib/leads-cifras";
 import { ETIQUETA_ESTADO_CALLER, SIN_PAIS, nombrePais, pct } from "@/lib/formato";
 import { COLUMNAS_LANZAMIENTO, colorEstado, etiquetaEstado } from "@/lib/estados-caller";
 import { cifrasLanzamiento, columnaEn, esPipelineLanzamiento, respuestasDe, resumenFormulario } from "@/lib/lanzamientos";
@@ -13,6 +13,12 @@ import { Kpi, Seccion } from "@/components/ui";
 import { Desplegable } from "@/components/eleccion";
 import { EstrellaLanzamiento } from "@/components/estrellas";
 import { PopupLead } from "@/components/popup-lead";
+import { MapaPaises } from "@/components/mapa-paises";
+import { EmbudoVidrio } from "@/components/embudo-vidrio";
+import { GraficoLeads } from "@/components/grafico-leads";
+import { AnilloPartes } from "@/components/anillo-partes";
+import { PREFIJO_ETIQUETA } from "@/lib/canal";
+import { DETALLE_PASO } from "./leads";
 
 // Cristian, 2 dic 2026: KPIs → «Lanzamientos». Los leads ☆ (este webinar y los futuros: todo pipeline «webinar ads» o
 // «lanzamiento»), con sus pipelines y columnas, las columnas del caller y sus formularios. Mismos datos que «Leads»
@@ -54,6 +60,12 @@ function Contenido({ barra, vista, desde, hasta, zona }: { barra: React.ReactNod
   const c = cifras(visibles);
   const l = useMemo(() => cifrasLanzamiento(visibles, pipelines, etapas), [visibles, pipelines, etapas]);
   const formulario = useMemo(() => resumenFormulario(visibles), [visibles]);
+  // Lo mismo que «Leads» (mapa, embudo, leads por día y de dónde vienen), con los ☆ (Cristian, 2 dic)
+  const nombre = useMemo(() => new Map([...vista.pipelines, ...etapas].map((x) => [x.id, x.nombre])), [vista, etapas]);
+  const serie = useMemo(() => serieLeads(visibles, zona, desde, hasta, (x) => nombre.get(x.pipelineId ?? "") ?? "Sin pipeline"), [visibles, zona, desde, hasta, nombre]);
+  const canal = (x: LeadVista) => x.etiquetas.find((e) => e.startsWith(PREFIJO_ETIQUETA))?.slice(PREFIJO_ETIQUETA.length) ?? null;
+  // Por fuente: el pipeline de lanzamiento del lead (el principal o el de su 🔗)
+  const lanzamientoDe = (x: LeadVista) => pipelines.find((p) => p.id === x.pipelineId || x.tarjetas.some((t) => t.pipelineId === p.id))?.nombre ?? "Otro";
   const de = (n: number) => `${pct(c.total ? Math.round((n / c.total) * 1000) / 10 : null)} del total`;
 
   return (
@@ -111,6 +123,29 @@ function Contenido({ barra, vista, desde, hasta, zona }: { barra: React.ReactNod
               ))}
             </tbody>
           </table>
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Mapa">
+        <MapaPaises paises={repartir(visibles, paisDe, SIN_PAIS).map((p) => ({ pais: p.t, n: p.n }))} alElegir={setPais} />
+      </Seccion>
+      <Seccion>
+        <div className="grid gap-5 lg:grid-cols-2 lg:gap-0">
+          <div className="min-w-0 lg:pr-6">
+            <h2 className="titulo-seccion mb-4">Embudo</h2>
+            <EmbudoVidrio pasos={embudo(visibles).map((p, i) => ({ t: p.t, n: p.n, d: DETALLE_PASO[i] }))} />
+          </div>
+          <div className="min-w-0 border-t border-borde pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <h2 className="titulo-seccion mb-4">{serie.porHoras ? "Leads por hora de alta" : "Leads por día de alta"}</h2>
+            <GraficoLeads puntos={serie.puntos} porHoras={serie.porHoras} />
+          </div>
+        </div>
+      </Seccion>
+      <Seccion titulo="De dónde vienen">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {!fuente && <AnilloPartes titulo="Por lanzamiento" partes={repartir(visibles, lanzamientoDe)} />}
+          <AnilloPartes titulo="Por país" partes={repartir(visibles, (x) => nombrePais(x.pais), SIN_PAIS)} />
+          <AnilloPartes titulo="Canal de la cita" partes={repartir(visibles.filter(canal), canal)} />
         </div>
       </Seccion>
 
@@ -177,50 +212,84 @@ function TablaLanzamiento({ leads, vista, fuente, zona, gente }: { leads: LeadVi
     const m = new Map<string, string>([...vista.pipelines, ...vista.etapas, ...gente].map((x) => [x.id, x.nombre]));
     return (id: string | null) => (id ? m.get(id) ?? "—" : "—");
   }, [vista, gente]);
+  const [col, setCol] = useState("alta");
+  const [dir, setDir] = useState(-1);
   const [limite, setLimite] = useState(POR_PAGINA);
   const [ficha, setFicha] = useState<LeadVista | null>(null);
-  // Las columnas del formulario: situación, ingresos (una sola columna, € o $) y relación con la IA
-  const claves = useMemo(() => (["situacion", "ingresos", "ia"] as const).filter((k) => leads.some((l) => respuestasDe(l).has(k))), [leads]);
-  const titulo = { situacion: "Situación", ingresos: "Ingresos al mes", ia: "Relación con la IA" };
-  const ordenados = useMemo(() => [...leads].sort((a, b) => b.alta - a.alta), [leads]);
   const donde = (l: LeadVista) => {
     const p = fuente ?? (l.pipelineId && esPipelineLanzamiento(nombre(l.pipelineId)) ? l.pipelineId : l.tarjetas.find((t) => esPipelineLanzamiento(nombre(t.pipelineId)))?.pipelineId ?? l.pipelineId);
     return p ? `${p === l.pipelineId ? "" : "🔗 "}${nombre(p)} → ${nombre(columnaEn(l, p))}` : "—";
   };
+  const filas = useMemo(() => leads.map((l) => ({ l, r: respuestasDe(l), d: donde(l) })), [leads, fuente, nombre]); // eslint-disable-line react-hooks/exhaustive-deps
+  type Fila = (typeof filas)[number];
+  // Las columnas del formulario (situación, ingresos e IA) solo si alguien las respondió
+  const preguntas = (["situacion", "ingresos", "ia"] as const).filter((k) => filas.some((f) => f.r.has(k)));
+  const TITULO = { situacion: "Situación", ingresos: "Ingresos al mes", ia: "Relación con la IA" };
+  // Clic en un título = ordena por esa columna; otro clic, al revés (como «Leads»). Los vacíos, siempre al final.
+  const COLS: { k: string; t: string; v: (f: Fila) => string | number | null }[] = [
+    { k: "nombre", t: "Nombre", v: (f) => f.l.nombre || null },
+    { k: "telefono", t: "Teléfono", v: (f) => f.l.telefono },
+    { k: "pais", t: "País", v: (f) => nombrePais(f.l.pais) },
+    { k: "alta", t: "Alta", v: (f) => f.l.alta },
+    { k: "caller", t: "Caller", v: (f) => (f.l.callerId ? nombre(f.l.callerId) : null) },
+    { k: "estado", t: "Estado", v: (f) => { const i = COLUMNAS_LANZAMIENTO.indexOf(f.l.estado as (typeof COLUMNAS_LANZAMIENTO)[number]); return i < 0 ? 99 : i; } }, // en el orden de la cola
+    { k: "estrellas", t: "★", v: (f) => f.l.estrellas },
+    ...preguntas.map((k) => ({ k, t: TITULO[k], v: (f: Fila) => f.r.get(k)?.r ?? null })),
+    { k: "pipeline", t: "Pipeline → columna", v: (f) => f.d },
+  ];
+  const ordenadas = useMemo(() => {
+    const c = COLS.find((x) => x.k === col) ?? COLS[3];
+    return [...filas].sort((a, b) => {
+      const x = c.v(a);
+      const y = c.v(b);
+      if (x === y) return b.l.alta - a.l.alta;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "es")) * dir;
+    });
+  }, [filas, col, dir]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ordenar = (k: string) => {
+    if (k === col) setDir(-dir);
+    else {
+      setCol(k);
+      setDir(k === "alta" || k === "estrellas" ? -1 : 1);
+    }
+  };
   return (
     <div className="space-y-3">
-      <div className="text-xs text-texto-3">Mostrando {Math.min(limite, ordenados.length).toLocaleString("es-ES")} de {ordenados.length.toLocaleString("es-ES")}, los más recientes primero. Clic en una fila para ver todos sus datos y formularios.</div>
+      <div className="text-xs text-texto-3">Mostrando {Math.min(limite, ordenadas.length).toLocaleString("es-ES")} de {ordenadas.length.toLocaleString("es-ES")}. Clic en una fila para ver todos sus datos y formularios; clic en un título para ordenar.</div>
       <div className="-mx-4 overflow-x-auto sm:-mx-5">
         <table className="tabla">
           <thead>
             <tr>
-              <th>Nombre</th><th>Teléfono</th><th>País</th><th>Alta</th><th>Caller</th><th>Estado</th><th>★</th>
-              {claves.map((k) => <th key={k}>{titulo[k]}</th>)}
-              <th>Pipeline → columna</th>
+              {COLS.map((c) => (
+                <th key={c.k} aria-sort={col === c.k ? (dir === 1 ? "ascending" : "descending") : "none"}>
+                  <button type="button" className="flex items-center gap-1 whitespace-nowrap" onClick={() => ordenar(c.k)}>
+                    {c.t}<span className="text-texto-3">{col === c.k ? (dir === 1 ? "▲" : "▼") : "↕"}</span>
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {ordenados.slice(0, limite).map((l) => {
-              const r = respuestasDe(l);
-              return (
-                <tr key={l.id} tabIndex={0} className="cursor-pointer hover:bg-panel-2" onClick={() => setFicha(l)} onKeyDown={(e) => e.key === "Enter" && setFicha(l)}>
-                  <td className="whitespace-nowrap font-medium">{l.nombre || <span className="text-texto-3">Sin nombre</span>}<EstrellaLanzamiento si={l.lanzamiento} /></td>
-                  <td className="whitespace-nowrap">{l.telefono ?? "—"}</td>
-                  <td className="whitespace-nowrap">{nombrePais(l.pais)}</td>
-                  <td className="whitespace-nowrap tabular-nums">{new Date(l.alta).toLocaleDateString("es-ES", { timeZone: zona })}</td>
-                  <td className="whitespace-nowrap text-texto-2">{l.callerId ? nombre(l.callerId) : "—"}</td>
-                  <td className="whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: colorEstado(l.estado) }} />{ETIQUETA_ESTADO_CALLER[l.estado] ?? l.estado}</span></td>
-                  <td className="tabular-nums">{l.estrellas ?? "—"}</td>
-                  {claves.map((k) => <td key={k} className="whitespace-nowrap">{r.get(k)?.r ?? "—"}</td>)}
-                  <td className="whitespace-nowrap text-texto-2">{donde(l)}</td>
-                </tr>
-              );
-            })}
-            {ordenados.length === 0 && <tr><td colSpan={8 + claves.length} className="py-6 text-center text-texto-3">No hay leads con esos filtros.</td></tr>}
+            {ordenadas.slice(0, limite).map(({ l, r, d }) => (
+              <tr key={l.id} tabIndex={0} className="cursor-pointer hover:bg-panel-2" onClick={() => setFicha(l)} onKeyDown={(e) => e.key === "Enter" && setFicha(l)}>
+                <td className="whitespace-nowrap font-medium">{l.nombre || <span className="text-texto-3">Sin nombre</span>}<EstrellaLanzamiento si={l.lanzamiento} /></td>
+                <td className="whitespace-nowrap">{l.telefono ?? "—"}</td>
+                <td className="whitespace-nowrap">{nombrePais(l.pais)}</td>
+                <td className="whitespace-nowrap tabular-nums">{new Date(l.alta).toLocaleDateString("es-ES", { timeZone: zona })}</td>
+                <td className="whitespace-nowrap text-texto-2">{l.callerId ? nombre(l.callerId) : "—"}</td>
+                <td className="whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: colorEstado(l.estado) }} />{ETIQUETA_ESTADO_CALLER[l.estado] ?? l.estado}</span></td>
+                <td className="tabular-nums">{l.estrellas ?? "—"}</td>
+                {preguntas.map((k) => <td key={k} className="whitespace-nowrap">{r.get(k)?.r ?? "—"}</td>)}
+                <td className="whitespace-nowrap text-texto-2">{d}</td>
+              </tr>
+            ))}
+            {ordenadas.length === 0 && <tr><td colSpan={COLS.length} className="py-6 text-center text-texto-3">No hay leads con esos filtros.</td></tr>}
           </tbody>
         </table>
       </div>
-      {ordenados.length > limite && <button onClick={() => setLimite((x) => x + POR_PAGINA)} className="w-full rounded-lg py-2 text-sm text-primario hover:bg-panel-2">Ver {Math.min(POR_PAGINA, ordenados.length - limite)} más</button>}
+      {ordenadas.length > limite && <button onClick={() => setLimite((x) => x + POR_PAGINA)} className="w-full rounded-lg py-2 text-sm text-primario hover:bg-panel-2">Ver {Math.min(POR_PAGINA, ordenadas.length - limite)} más</button>}
       {ficha && <PopupLead leadId={ficha.id} nombre={ficha.nombre} onCerrar={() => setFicha(null)} />}
     </div>
   );
