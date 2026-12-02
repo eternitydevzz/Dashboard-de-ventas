@@ -23,6 +23,11 @@ describe("Lanzamientos", () => {
     expect(t.map((x) => [x.titulo, x.total])).toEqual([["Situación", 2], ["Ingresos al mes (USA, $)", 1], ["Ingresos al mes (España, €)", 1], ["Pregunta nueva", 1]]);
   });
 
+  it("junta las respuestas que solo cambian en mayúsculas", () => {
+    const [t] = resumenFormulario([lead("a", { respuestas: [r("Situación", "Freelance / self-employed")] }), lead("b", { respuestas: [r("Situación", "Freelance / Self-employed")] })]);
+    expect(t.filas).toEqual([{ t: "Freelance / self-employed", n: 2 }]);
+  });
+
   it("tarjetas: clase, ingresos ≥ 2.000 y temperatura", () => {
     const pipelines = [{ id: "usa", nombre: "2. Webinar Ads USA" }];
     const etapas = [{ id: "n", nombre: "Nuevos", pipeline_id: "usa" }, { id: "c1", nombre: "Clase 1", pipeline_id: "usa" }];
