@@ -39,14 +39,19 @@ export type Reparto = { titulo: string; total: number; filas: { t: string; n: nu
 
 // El formulario de los elegidos: una tabla por pregunta (ingresos, una por moneda), de más a menos respuestas
 export function resumenFormulario(leads: Pick<LeadVista, "respuestas">[]): Reparto[] {
-  const tablas = new Map<string, { titulo: string; cuenta: Map<string, number> }>();
+  // Cristian, 2 dic: las respuestas que solo cambian en mayúsculas («Freelance / self-employed» y «… Self-employed») van
+  // juntas, con el texto de la que llegó primero
+  const tablas = new Map<string, { titulo: string; cuenta: Map<string, number>; texto: Map<string, string> }>();
   for (const l of leads) {
     for (const [clave, { titulo, r }] of respuestasDe(l)) {
       const ing = clave === "ingresos";
       const k = ing ? `ingresos ${monedaDe(r)}` : clave;
-      if (!tablas.has(k)) tablas.set(k, { titulo: ing ? `${titulo} (${monedaDe(r) === "€" ? "España, €" : "USA, $"})` : titulo, cuenta: new Map() });
-      const cuenta = tablas.get(k)!.cuenta;
-      cuenta.set(r, (cuenta.get(r) ?? 0) + 1);
+      if (!tablas.has(k)) tablas.set(k, { titulo: ing ? `${titulo} (${monedaDe(r) === "€" ? "España, €" : "USA, $"})` : titulo, cuenta: new Map(), texto: new Map() });
+      const { cuenta, texto } = tablas.get(k)!;
+      const igual = r.toLocaleLowerCase("es");
+      if (!texto.has(igual)) texto.set(igual, r);
+      const t = texto.get(igual)!;
+      cuenta.set(t, (cuenta.get(t) ?? 0) + 1);
     }
   }
   const orden = (k: string) => (k === "situacion" ? 0 : k.startsWith("ingresos") ? 1 : k === "ia" ? 2 : 3);
