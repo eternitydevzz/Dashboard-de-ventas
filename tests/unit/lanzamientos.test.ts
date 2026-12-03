@@ -45,3 +45,17 @@ describe("Lanzamientos", () => {
     expect(c.temperatura).toEqual({ frio: 1, curioso: 0, interesado: 0, oportunidad: 1 });
   });
 });
+
+describe("Periodos «Ayer» y «Hace 3 días» (Cristian, 3 dic)", async () => {
+  const { rangoDe, hoyEnZona, sumarDias, inicioDia } = await import("@/lib/formato");
+  const NY = "America/New_York";
+  const hoy = hoyEnZona(NY);
+  it("ayer = el día anterior entero", () => {
+    const r = rangoDe("ayer", NY);
+    expect([r.desde?.getTime(), r.hasta?.getTime(), r.etiqueta]).toEqual([inicioDia(sumarDias(hoy, -1), NY).getTime(), inicioDia(hoy, NY).getTime(), "Ayer"]);
+  });
+  it("hace 3 días = hoy, ayer y anteayer", () => {
+    const r = rangoDe("3dias", NY);
+    expect([r.desde?.getTime(), r.hasta?.getTime()]).toEqual([inicioDia(sumarDias(hoy, -2), NY).getTime(), inicioDia(sumarDias(hoy, 1), NY).getTime()]);
+  });
+});

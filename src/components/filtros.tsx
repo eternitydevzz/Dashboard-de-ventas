@@ -6,6 +6,10 @@ import { useState, useTransition } from "react";
 import { CalendarRange } from "lucide-react";
 import { Desplegable } from "@/components/eleccion";
 
+const AYER_Y_3DIAS = [
+  { v: "ayer", t: "Ayer" },
+  { v: "3dias", t: "Hace 3 días" },
+];
 const PERIODOS = [
   { v: "hoy", t: "Hoy" },
   { v: "semana", t: "Semana" },
@@ -21,10 +25,12 @@ export function Filtros({
   productos,
   periodoPorDefecto = "mes",
   ligero = false,
+  conDias = false,
 }: {
   vendedores?: { id: string; nombre: string; rol: string }[];
   productos?: { id: string; nombre: string }[];
   periodoPorDefecto?: string;
+  conDias?: boolean; // + «Ayer» y «Hace 3 días» (KPIs → Leads y Lanzamientos; Cristian, 3 dic)
   // Sin tarjeta propia y con el periodo como texto (KPIs → «Leads», boceto B elegido por Cristian el 26 oct 2026)
   ligero?: boolean;
 }) {
@@ -86,7 +92,7 @@ export function Filtros({
       )}
       </div>
       <div className={ligero ? "flex gap-0.5" : "flex rounded-lg border border-borde bg-panel-2 p-0.5"}>
-        {PERIODOS.map((p) => (
+        {(conDias ? [PERIODOS[0], ...AYER_Y_3DIAS, ...PERIODOS.slice(1)] : PERIODOS).map((p) => (
           // Enlaces (17 oct 2026). Precarga por defecto (solo el esqueleto): la completa hacía demasiadas lecturas (D1, 13 nov)
           <Link prefetch={false}
             key={p.v}
