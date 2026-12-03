@@ -468,6 +468,7 @@ export async function copiarCalendarioGhl(o: { token: string; locationId: string
   const slug = `${o.nombre.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString(36)}`;
   const cuerpo: Json = { ...resto, locationId: o.locationId, name: o.nombre, slug, widgetSlug: slug, teamMembers: [{ ...primero, userId: o.usuarioId }] };
   for (const k of ["id", "deleted", "createdAt", "updatedAt", "dateAdded", "dateUpdated", "traceId"]) delete cuerpo[k];
+  for (const [k, v] of Object.entries(cuerpo)) if (v === null) delete cuerpo[k]; // GHL devuelve nulos que no acepta al crear
   for (let intento = 0; ; intento++) {
     try {
       const r = await escribir(f, o.token, "POST", "/calendars/", cuerpo, "calendars.write", "2021-04-15");
@@ -475,7 +476,9 @@ export async function copiarCalendarioGhl(o: { token: string; locationId: string
       if (typeof nuevo !== "string" || !nuevo) throw new Error("GHL contestó sin id de calendario.");
       return nuevo;
     } catch (e) {
-      const sobran = [...String(e instanceof Error ? e.message : e).matchAll(/property (\w+) should not exist/g)].map((m) => m[1]);
+      // 3 dic, probado con «0. Calendar Paula»: «property X should not exist» y «X.y must be …» → fuera X
+      const texto = String(e instanceof Error ? e.message : e);
+      const sobran = [...texto.matchAll(/property (\w+) should not exist/g), ...texto.matchAll(/(?:^|[:;] )(\w+)(?:\.\w*)? must /g)].map((m) => m[1]).filter((k) => k in cuerpo && k !== "name" && k !== "locationId" && k !== "teamMembers");
       if (!sobran.length || intento >= 3) throw e;
       for (const k of sobran) delete cuerpo[k];
     }
