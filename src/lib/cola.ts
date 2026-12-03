@@ -26,12 +26,13 @@ export const descompactarRespuestas = (preguntas: string[], r: RespuestasCompact
 // Orden por defecto: los que entraron más tarde arriba; las cabeceras (C2) cambian el orden (ordenarCola).
 // La prioridad A/B/C se calcula aquí (puntos) para enseñarla y para ordenar por ella.
 // Cristian, 1 dic: los leads de lanzamiento (☆) y los que ganan $2,000+ al mes son siempre prioridad A
-export function colaCaller<T extends Pick<Lead, "estado_caller" | "respuestas" | "creado_en"> & { lanzamiento?: boolean }>(leads: T[], filtro: string, pesos: Pesos | null = null) {
+// Cristian, 3 dic: `prioridadS` = ids de los leads que ya tuvieron cita y no compraron (salen «Prioridad S»)
+export function colaCaller<T extends Pick<Lead, "id" | "estado_caller" | "respuestas" | "creado_en"> & { lanzamiento?: boolean }>(leads: T[], filtro: string, pesos: Pesos | null = null, prioridadS: Set<string> = new Set()) {
   return leads
     .filter((l) => filtro === "todos" || l.estado_caller === filtro)
     .map((l) => {
       const puntos = puntosLead(l.respuestas, pesos);
-      return { ...l, puntos: l.lanzamiento || ganaMas2000(l.respuestas) ? Math.max(puntos, PUNTOS_A) : puntos };
+      return { ...l, puntos: l.lanzamiento || ganaMas2000(l.respuestas) ? Math.max(puntos, PUNTOS_A) : puntos, s: prioridadS.has(l.id) };
     })
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
@@ -57,13 +58,13 @@ export function leerOrden(campo: unknown, dir: unknown): OrdenCola | null {
 
 const texto = (a: string, b: string) => a.localeCompare(b, "es", { sensitivity: "base" });
 
-export function ordenarCola<T extends Pick<Lead, "nombre" | "apellido" | "pais" | "creado_en"> & { puntos: number }>(leads: T[], orden: OrdenCola | null): T[] {
+export function ordenarCola<T extends Pick<Lead, "nombre" | "apellido" | "pais" | "creado_en"> & { puntos: number; s?: boolean }>(leads: T[], orden: OrdenCola | null): T[] {
   if (!orden) return leads;
   const { campo, dir } = orden;
   const comparar = (a: T, b: T) => {
     if (campo === "nombre") return texto(`${a.nombre} ${a.apellido}`.trim(), `${b.nombre} ${b.apellido}`.trim());
     if (campo === "pais") return texto(nombrePais(a.pais), nombrePais(b.pais));
-    if (campo === "prio") return b.puntos - a.puntos; // más puntos = A = arriba
+    if (campo === "prio") return Number(!!b.s) - Number(!!a.s) || b.puntos - a.puntos; // S arriba; luego más puntos = A
     return b.creado_en.localeCompare(a.creado_en); // más recientes arriba
   };
   return [...leads].sort((a, b) => dir * comparar(a, b));

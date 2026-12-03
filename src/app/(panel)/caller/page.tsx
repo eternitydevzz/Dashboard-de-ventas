@@ -13,7 +13,7 @@ import { PanelObjetivos } from "@/components/barras-objetivos";
 import { db, todas, equipo } from "@/lib/datos";
 import { enMemoria, UN_MINUTO } from "@/lib/memoria";
 import { rangoDe, porcentaje, pct, dinero, hoyEnZona, nombresCortos } from "@/lib/formato";
-import { kpisHoyCola, llamadasHoyCola } from "@/lib/kpis-cola";
+import { kpisHoyCola, leadsPrioridadS, llamadasHoyCola } from "@/lib/kpis-cola";
 import type { Pesos } from "@/lib/cualificacion";
 import { buscaCola, colaCaller, compactarRespuestas, cuentaPorEstado, leerOrden, ordenarCola } from "@/lib/cola";
 import { ESTADOS_CALLER, columnasDe } from "@/lib/estados-caller";
@@ -76,7 +76,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   const hoy = rangoDe("hoy", proyecto.zona_horaria);
   // Velocidad (17 oct 2026): los objetivos van con el resto de consultas (antes, después)
   // Velocidad (28 oct 2026, Cristian): solo las columnas que usa la cola (sin `datos` de GHL): 395 → 180 KB por carga
-  const [leads, kpis, productos, scoring, panel, pipelines, linkAgenda, moneda] = await Promise.all([
+  const [leads, kpis, productos, scoring, panel, pipelines, linkAgenda, moneda, prioridadS] = await Promise.all([
     todas<LeadCola>((a, b) => db().from("leads").select(CAMPOS_COLA).eq("proyecto_id", proyecto.id).eq(comoCloser ? "closer_id" : "caller_id", caller.id).order("id").range(a, b)),
     kpisHoyCola(proyecto.id, caller.id, hoy.desde!.toISOString(), comoCloser ? "closer_id" : "caller_id"), // F4: solo de este proyecto
     deMemoria(`productos-activos:${proyecto.id}`, () => db().from("productos").select("*").eq("proyecto_id", proyecto.id).eq("activo", true).order("orden")),
@@ -85,6 +85,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
     deMemoria(`pipelines-nombres:${proyecto.id}`, () => db().from("pipelines").select("id, nombre").eq("proyecto_id", proyecto.id)), // C5: nombre del pipeline de origen
     miLinkAgenda(proyecto, perfil.id), // S2-20: antes, dos await sueltos al pintar
     miMoneda(proyecto, perfil.id),
+    leadsPrioridadS(proyecto.id, caller.id, comoCloser ? "closer_id" : "caller_id"), // 3 dic: Prioridad S
   ]);
   const nombresPipeline = Object.fromEntries((pipelines ?? []).map((x) => [x.id, x.nombre.replace(/^\d+\.\s*/, "")]));
   const pesos = ((scoring as { pesos?: unknown } | null)?.pesos ?? null) as Pesos | null; // priorización con IA (V2-11)
@@ -107,7 +108,7 @@ export default async function CallerPage({ searchParams }: PageProps<"/caller">)
   // R8: con ?q= se busca en todos los leads del caller (todas las columnas), no solo en los 300 que se ven
   const q = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
   const cuenta = cuentaPorEstado(deLaVista);
-  const filtrados = ordenarCola(q ? colaCaller(leads.filter((l) => buscaCola(l, q)), "todos", pesos) : colaCaller(deLaVista, filtro, pesos), orden); // la búsqueda, en todos (las dos vistas) // C2: antes del corte de 300
+  const filtrados = ordenarCola(q ? colaCaller(leads.filter((l) => buscaCola(l, q)), "todos", pesos, prioridadS) : colaCaller(deLaVista, filtro, pesos, prioridadS), orden); // la búsqueda, en todos (las dos vistas) // C2: antes del corte de 300
   // Al navegador van los 300 primeros (los que se enseñan) y, si la dirección pide otro (?lead=), también ese
   const visibles = filtrados.slice(0, 300);
   const pedido = filtrados.find((l) => l.id === sp.lead);
