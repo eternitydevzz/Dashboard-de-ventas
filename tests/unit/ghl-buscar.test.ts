@@ -29,9 +29,13 @@ describe("Copiar calendario en GHL", () => {
     const cuerpos: Record<string, unknown>[] = [];
     let n = 0;
     const f = (async (url: string, init?: RequestInit) => {
-      if (!init?.method) return new Response(JSON.stringify({ calendar: { id: "orig", name: "0. Calendar Paula", slug: "paula", slotDuration: 30, isActive: true, teamMembers: [{ userId: "paula", priority: 0.5, isPrimary: true }] } }));
+      if (!init?.method) return new Response(JSON.stringify({ calendar: { id: "orig", name: "0. Calendar Paula", slug: "paula", slotDuration: 30, isActive: true, openHours: [{}], formSubmitRedirectURL: null, teamMembers: [{ userId: "paula", priority: 0.5, isPrimary: true }] } }));
       cuerpos.push(JSON.parse(String(init.body)));
-      return n++ === 0 ? new Response(JSON.stringify({ message: ["property isActive should not exist"] }), { status: 422 }) : new Response(JSON.stringify({ calendar: { id: "nuevo" } }), { status: 201 });
+      const r = [
+        { message: ["property isActive should not exist"] },
+        { message: ["openHours.must be a valid day of week", "openHours.daysOfTheWeek must be an array"] },
+      ][n++];
+      return r ? new Response(JSON.stringify(r), { status: 422 }) : new Response(JSON.stringify({ calendar: { id: "nuevo" } }), { status: 201 });
     }) as unknown as typeof fetch;
     const { copiarCalendarioGhl } = await import("@/lib/ghl");
     expect(await copiarCalendarioGhl({ token: "t", locationId: "loc", origenId: "orig", nombre: "0. Calendar Nathalia", usuarioId: "nath", fetchImpl: f })).toBe("nuevo");
@@ -39,6 +43,8 @@ describe("Copiar calendario en GHL", () => {
     expect(ultimo).toMatchObject({ name: "0. Calendar Nathalia", slotDuration: 30, locationId: "loc", teamMembers: [{ userId: "nath", priority: 0.5, isPrimary: true }] });
     expect(ultimo).not.toHaveProperty("id");
     expect(ultimo).not.toHaveProperty("isActive");
+    expect(ultimo).not.toHaveProperty("openHours");
+    expect(ultimo).not.toHaveProperty("formSubmitRedirectURL");
     expect(String(ultimo.slug)).toMatch(/^0-calendar-nathalia-/);
   });
 });
