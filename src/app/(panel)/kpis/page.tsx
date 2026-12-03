@@ -119,7 +119,7 @@ export default async function KpisPage({ searchParams }: PageProps<"/kpis">) {
               <div className="-mx-4 flex flex-wrap items-center justify-between gap-x-4 border-b border-borde px-4">
                 {listaPestanas()}
                 <div className="py-1.5">
-                  <Filtros periodoPorDefecto="todo" ligero />
+                  <Filtros periodoPorDefecto="todo" ligero conDias />
                 </div>
               </div>
             } desde={rango.desde?.getTime() ?? null} hasta={rango.hasta?.getTime() ?? null} zona={proyecto.zona_horaria} ofertas={ofertas} csv={csv} />
@@ -142,7 +142,7 @@ export default async function KpisPage({ searchParams }: PageProps<"/kpis">) {
               <div className="-mx-4 flex flex-wrap items-center justify-between gap-x-4 border-b border-borde px-4">
                 {listaPestanas()}
                 <div className="py-1.5">
-                  <Filtros periodoPorDefecto="todo" ligero />
+                  <Filtros periodoPorDefecto="todo" ligero conDias />
                 </div>
               </div>
             }

@@ -66,7 +66,7 @@ export function iniciales(nombre: string) {
 }
 
 // ---------- Periodos ----------
-export type Periodo = "hoy" | "semana" | "mes" | "todo" | "rango";
+export type Periodo = "hoy" | "ayer" | "3dias" | "semana" | "mes" | "todo" | "rango"; // ayer y 3dias: KPIs → Leads y Lanzamientos (Cristian, 3 dic)
 
 // Fecha "YYYY-MM-DD" de hoy en la zona del proyecto.
 export function hoyEnZona(zona: string) {
@@ -117,6 +117,15 @@ export function rangoDe(periodo: Periodo, zona: string, desdeTxt?: string, hasta
     d = hoy;
     h = sumarDias(hoy, 1);
     etiqueta = "Hoy";
+  } else if (periodo === "ayer") {
+    d = sumarDias(hoy, -1);
+    h = hoy;
+    etiqueta = "Ayer";
+  } else if (periodo === "3dias") {
+    // Cristian, 3 dic: los últimos 3 días, hoy incluido
+    d = sumarDias(hoy, -2);
+    h = sumarDias(hoy, 1);
+    etiqueta = "Últimos 3 días";
   } else if (periodo === "semana") {
     const dow = (new Date(`${hoy}T12:00:00Z`).getUTCDay() + 6) % 7; // lunes = 0
     d = sumarDias(hoy, -dow);
