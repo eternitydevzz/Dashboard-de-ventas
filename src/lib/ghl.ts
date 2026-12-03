@@ -454,3 +454,30 @@ export function nuevoEstado(actual: string, deGhl: ReturnType<typeof estadoDesde
   if (deGhl === "confirmada" && (actual === "confirmada" || actual === "confirmacion_pendiente")) return actual;
   return deGhl;
 }
+
+// Cristian, 3 dic: «Copiar calendario» (Admin → Integraciones GHL): uno nuevo con los ajustes de otro (duración, horario,
+// avisos…) para otro closer, que queda como único miembro. GET y POST /calendars (calendars.readonly y calendars.write).
+// Los campos que GHL devuelve pero no acepta al crear («property X should not exist») se quitan y se reintenta (máx. 3).
+export async function copiarCalendarioGhl(o: { token: string; locationId: string; origenId: string; nombre: string; usuarioId: string; fetchImpl?: Fetch }): Promise<string> {
+  const f = o.fetchImpl ?? fetch;
+  const j = await llamar(f, o.token, `/calendars/${encodeURIComponent(o.origenId)}`, "2021-04-15");
+  const c = j?.calendar as Json | undefined;
+  if (!c) throw new Error("GHL no devolvió el calendario a copiar.");
+  const { teamMembers, ...resto } = c;
+  const primero = Array.isArray(teamMembers) && teamMembers[0] && typeof teamMembers[0] === "object" ? (teamMembers[0] as Json) : { priority: 0.5, isPrimary: true };
+  const slug = `${o.nombre.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString(36)}`;
+  const cuerpo: Json = { ...resto, locationId: o.locationId, name: o.nombre, slug, widgetSlug: slug, teamMembers: [{ ...primero, userId: o.usuarioId }] };
+  for (const k of ["id", "deleted", "createdAt", "updatedAt", "dateAdded", "dateUpdated", "traceId"]) delete cuerpo[k];
+  for (let intento = 0; ; intento++) {
+    try {
+      const r = await escribir(f, o.token, "POST", "/calendars/", cuerpo, "calendars.write", "2021-04-15");
+      const nuevo = (r?.calendar as Json | undefined)?.id ?? r?.id;
+      if (typeof nuevo !== "string" || !nuevo) throw new Error("GHL contestó sin id de calendario.");
+      return nuevo;
+    } catch (e) {
+      const sobran = [...String(e instanceof Error ? e.message : e).matchAll(/property (\w+) should not exist/g)].map((m) => m[1]);
+      if (!sobran.length || intento >= 3) throw e;
+      for (const k of sobran) delete cuerpo[k];
+    }
+  }
+}

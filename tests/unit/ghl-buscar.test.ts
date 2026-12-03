@@ -23,3 +23,22 @@ describe("Buscar en GHL", () => {
     await expect(usuariosGhl({ token: "pit-secreto", locationId: "loc1", fetchImpl: responde({ message: "Unauthorized" }, 401) })).rejects.toThrow(/no acepta el token/);
   });
 });
+
+describe("Copiar calendario en GHL", () => {
+  it("copia los ajustes, cambia nombre, slug y miembro, y quita lo que GHL no acepta", async () => {
+    const cuerpos: Record<string, unknown>[] = [];
+    let n = 0;
+    const f = (async (url: string, init?: RequestInit) => {
+      if (!init?.method) return new Response(JSON.stringify({ calendar: { id: "orig", name: "0. Calendar Paula", slug: "paula", slotDuration: 30, isActive: true, teamMembers: [{ userId: "paula", priority: 0.5, isPrimary: true }] } }));
+      cuerpos.push(JSON.parse(String(init.body)));
+      return n++ === 0 ? new Response(JSON.stringify({ message: ["property isActive should not exist"] }), { status: 422 }) : new Response(JSON.stringify({ calendar: { id: "nuevo" } }), { status: 201 });
+    }) as unknown as typeof fetch;
+    const { copiarCalendarioGhl } = await import("@/lib/ghl");
+    expect(await copiarCalendarioGhl({ token: "t", locationId: "loc", origenId: "orig", nombre: "0. Calendar Nathalia", usuarioId: "nath", fetchImpl: f })).toBe("nuevo");
+    const ultimo = cuerpos.at(-1)!;
+    expect(ultimo).toMatchObject({ name: "0. Calendar Nathalia", slotDuration: 30, locationId: "loc", teamMembers: [{ userId: "nath", priority: 0.5, isPrimary: true }] });
+    expect(ultimo).not.toHaveProperty("id");
+    expect(ultimo).not.toHaveProperty("isActive");
+    expect(String(ultimo.slug)).toMatch(/^0-calendar-nathalia-/);
+  });
+});
