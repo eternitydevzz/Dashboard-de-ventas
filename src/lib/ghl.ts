@@ -71,6 +71,21 @@ export async function contactoGhl(o: { token: string; contactId: string; fetchIm
   return j?.contact ?? null;
 }
 
+// Cristian, 3 dic: «Buscar en GHL» (Admin → Integraciones GHL): usuarios y calendarios de la subcuenta, con su id,
+// para poner el calendario y el usuario de cada closer sin ir a GHL. Permisos users.readonly y calendars.readonly.
+export type UsuarioGhl = { id: string; nombre: string; email: string | null };
+export type CalendarioGhl = { id: string; nombre: string; usuarios: string[] };
+export async function usuariosGhl(o: { token: string; locationId: string; fetchImpl?: Fetch }): Promise<UsuarioGhl[]> {
+  const j = await llamar(o.fetchImpl ?? fetch, o.token, `/users/?locationId=${encodeURIComponent(o.locationId)}`, "2021-07-28");
+  const lista = (Array.isArray(j?.users) ? j.users : []) as { id?: unknown; name?: string; firstName?: string; lastName?: string; email?: string }[];
+  return lista.filter((u) => u.id).map((u) => ({ id: String(u.id), nombre: (u.name || `${u.firstName ?? ""} ${u.lastName ?? ""}`).trim() || "Sin nombre", email: u.email ?? null }));
+}
+export async function calendariosGhl(o: { token: string; locationId: string; fetchImpl?: Fetch }): Promise<CalendarioGhl[]> {
+  const j = await llamar(o.fetchImpl ?? fetch, o.token, `/calendars/?locationId=${encodeURIComponent(o.locationId)}`, "2021-04-15");
+  const lista = (Array.isArray(j?.calendars) ? j.calendars : []) as { id?: unknown; name?: string; teamMembers?: { userId?: string }[] }[];
+  return lista.filter((c) => c.id).map((c) => ({ id: String(c.id), nombre: c.name?.trim() || "Sin nombre", usuarios: (c.teamMembers ?? []).map((t) => t.userId).filter((x): x is string => !!x) }));
+}
+
 // Plan GHL (16 oct): nombre del calendario. Necesita el permiso calendars.readonly (hoy el token no lo tiene: 401);
 // sin él, null y la cita guarda el id del calendario.
 export async function nombreCalendarioGhl(o: { token: string; calendarId: string; fetchImpl?: Fetch }): Promise<string | null> {
