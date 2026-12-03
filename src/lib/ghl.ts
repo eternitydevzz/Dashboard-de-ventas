@@ -479,8 +479,11 @@ export async function copiarCalendarioGhl(o: { token: string; locationId: string
       // 3 dic, probado con «0. Calendar Paula»: «property X should not exist» y «X.y must be …» → fuera X
       const texto = String(e instanceof Error ? e.message : e);
       const sobran = [...texto.matchAll(/property (\w+) should not exist/g), ...texto.matchAll(/(?:^|[:;] )(\w+)(?:\.\w*)? must /g)].map((m) => m[1]).filter((k) => k in cuerpo && k !== "name" && k !== "locationId" && k !== "teamMembers");
-      if (!sobran.length || intento >= 3) throw e;
+      // y «X must be a string» con X ya quitado (formSubmitRedirectURL, 3 dic): GHL lo exige → texto vacío
+      const faltan = [...texto.matchAll(/(?:^|[:;] )(\w+) must be a string/g)].map((m) => m[1]).filter((k) => !(k in cuerpo));
+      if ((!sobran.length && !faltan.length) || intento >= 4) throw e;
       for (const k of sobran) delete cuerpo[k];
+      for (const k of faltan) cuerpo[k] = "";
     }
   }
 }
