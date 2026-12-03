@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { sinVaciar } from "@/components/sin-vaciar";
-import { PlugZap, Save } from "lucide-react";
+import { PlugZap, Save, Search } from "lucide-react";
 import { useAccion, Mensajes } from "@/components/acciones-lead";
 import { exigirOk } from "@/lib/resultado-cliente";
-import { guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
+import { buscarEnGhl, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
+import type { CalendarioGhl, UsuarioGhl as UsuarioDeGhl } from "@/lib/ghl";
 
 // Conexión con la API de GHL (token privado + subcuenta). El token nunca vuelve al navegador.
 export function ConexionGhl({ locationId, tieneToken }: { locationId: string; tieneToken: boolean }) {
@@ -85,5 +86,53 @@ export function UsuarioGhl({ perfilId, nombre, rol, userId }: { perfilId: string
       <button className="btn-secundario px-2 py-1 text-xs" disabled={pendiente}>Guardar</button>
       {error && <span className="w-full text-xs text-mal">{error}</span>}
     </form>
+  );
+}
+
+// Cristian, 3 dic: «Buscar en GHL»: los calendarios y usuarios de la subcuenta, con su id, para copiarlos en cada closer
+export function BuscarEnGhl() {
+  const { pendiente, error, ejecutar } = useAccion();
+  const [datos, setDatos] = useState<{ usuarios: UsuarioDeGhl[] | null; calendarios: CalendarioGhl[] | null; errores: string[] } | null>(null);
+  const nombre = new Map((datos?.usuarios ?? []).map((u) => [u.id, u.nombre]));
+  const id = "font-mono text-xs text-texto-2 select-all";
+  return (
+    <div className="space-y-3">
+      <button type="button" className="btn-secundario" disabled={pendiente} onClick={() => ejecutar(async () => setDatos((await exigirOk(buscarEnGhl())) as NonNullable<typeof datos>))}>
+        <Search className="h-4 w-4" /> {pendiente ? "Buscando…" : "Buscar en GHL"}
+      </button>
+      {error && <p className="text-xs text-mal">{error}</p>}
+      {datos?.errores.map((e) => <p key={e} className="text-xs text-mal">{e}</p>)}
+      {datos && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {datos.calendarios && (
+            <div>
+              <div className="etiqueta-campo">Calendarios ({datos.calendarios.length})</div>
+              <ul className="space-y-1.5 text-sm">
+                {datos.calendarios.map((c) => (
+                  <li key={c.id} className="rounded-lg border border-borde bg-panel-2 px-3 py-2">
+                    <div className="font-medium">{c.nombre}</div>
+                    <div className={id}>{c.id}</div>
+                    {c.usuarios.length > 0 && <div className="text-xs text-texto-3">{c.usuarios.map((u) => nombre.get(u) ?? u).join(" · ")}</div>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {datos.usuarios && (
+            <div>
+              <div className="etiqueta-campo">Usuarios ({datos.usuarios.length})</div>
+              <ul className="space-y-1.5 text-sm">
+                {datos.usuarios.map((u) => (
+                  <li key={u.id} className="rounded-lg border border-borde bg-panel-2 px-3 py-2">
+                    <div className="font-medium">{u.nombre}{u.email && <span className="ml-2 text-xs font-normal text-texto-3">{u.email}</span>}</div>
+                    <div className={id}>{u.id}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

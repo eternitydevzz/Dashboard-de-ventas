@@ -20,7 +20,7 @@ import { EditorWorkflow, type OpcionesEditor } from "./workflows-editor";
 import { disparadorTexto, type Nombres } from "@/lib/workflows-vista";
 import { camposGhl, columnasEnOrdenGhl, pipelinesGhl } from "@/lib/ghl";
 import { descifrar } from "@/lib/cifrado";
-import { ConexionGhl, CalendariosProyecto, CalendarioCloser, UsuarioGhl } from "./ghl";
+import { ConexionGhl, CalendariosProyecto, CalendarioCloser, UsuarioGhl, BuscarEnGhl } from "./ghl";
 import { reglasValidas } from "@/lib/entrada";
 import { cargarDatosPermisos } from "@/lib/permisos-datos";
 import { TablaPermisos, type DatosPermisos } from "./permisos";
@@ -539,6 +539,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   <div className="space-y-5">
                     <ConexionGhl locationId={ghl.location} tieneToken={ghl.tieneToken} />
                     <CalendariosProyecto ids={proyecto.ghl_calendarios ?? []} />
+                    <BuscarEnGhl />
                   </div>
                   <div className="space-y-2">
                     {ghl.closers.length === 0 ? <p className="text-sm text-texto-3">No hay closers en este proyecto.</p> : ghl.closers.map((c) => <CalendarioCloser key={c.id} perfilId={c.id} nombre={c.nombre} calendarId={c.cal} userId={c.user} />)}

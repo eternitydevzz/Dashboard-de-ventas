@@ -26,7 +26,7 @@ import { reordenar } from "@/lib/orden-entradas";
 import { tablaValida } from "@/lib/canal";
 import { canalesDe } from "@/lib/canales-datos";
 import { PIPELINE_ETIQUETA } from "@/lib/ghl-leads";
-import { borrarEtiquetaGhl, eventosGhl, renombrarEtiquetaGhl } from "@/lib/ghl";
+import { borrarEtiquetaGhl, calendariosGhl, eventosGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
 import { popupValido } from "@/lib/popups";
 import { TEXTOS_ENTRADA, textosCambiados, type ClaveTexto } from "@/lib/mensajes-entrada";
 import { refrescarPantalla } from "@/lib/refrescar";
@@ -743,6 +743,23 @@ export async function guardarCalendarioCloser(perfilId: string, calendarId: stri
     if (userId.trim() && !usu) throw new ErrorUsuario("El id del usuario de GHL no es válido (solo letras, números, - y _).");
     await escribir(db().from("miembros_proyecto").update({ ghl_calendar_id: cal, ghl_user_id: usu }).eq("proyecto_id", proyecto.id).eq("perfil_id", perfilId), "miembros_proyecto");
     refrescar();
+  });
+}
+
+// Cristian, 3 dic: «Buscar en GHL». Cada lista por separado: si GHL no deja leer una (permiso), la otra sale igual.
+export async function buscarEnGhl() {
+  return seguro(async () => {
+    const { proyecto } = await exigir(puedeAdmin);
+    const { data: p } = await db().from("proyectos").select("ghl_token, ghl_location_id").eq("id", proyecto.id).single();
+    if (!p?.ghl_token || !p.ghl_location_id) throw new ErrorUsuario("Primero guarda el token y el id de la subcuenta.");
+    const o = { token: descifrar(p.ghl_token, "el token de GHL"), locationId: p.ghl_location_id };
+    const [u, c] = await Promise.allSettled([usuariosGhl(o), calendariosGhl(o)]);
+    const fallo = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.message : "No se pudo leer de GHL.");
+    return {
+      usuarios: u.status === "fulfilled" ? u.value : null,
+      calendarios: c.status === "fulfilled" ? c.value : null,
+      errores: [u.status === "rejected" ? `Usuarios: ${fallo(u)}` : null, c.status === "rejected" ? `Calendarios: ${fallo(c)}` : null].filter((x): x is string => !!x),
+    };
   });
 }
 
