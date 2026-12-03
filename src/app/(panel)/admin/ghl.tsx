@@ -5,7 +5,7 @@ import { sinVaciar } from "@/components/sin-vaciar";
 import { PlugZap, Save, Search } from "lucide-react";
 import { useAccion, Mensajes } from "@/components/acciones-lead";
 import { exigirOk } from "@/lib/resultado-cliente";
-import { buscarEnGhl, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
+import { buscarEnGhl, copiarCalendario, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
 import type { CalendarioGhl, UsuarioGhl as UsuarioDeGhl } from "@/lib/ghl";
 
 // Conexión con la API de GHL (token privado + subcuenta). El token nunca vuelve al navegador.
@@ -102,6 +102,7 @@ export function BuscarEnGhl() {
       </button>
       {error && <p className="text-xs text-mal">{error}</p>}
       {datos?.errores.map((e) => <p key={e} className="text-xs text-mal">{e}</p>)}
+      {datos?.calendarios && datos.usuarios && <CopiarCalendario calendarios={datos.calendarios} usuarios={datos.usuarios} />}
       {datos && (
         <div className="grid gap-4 lg:grid-cols-2">
           {datos.calendarios && (
@@ -134,5 +135,30 @@ export function BuscarEnGhl() {
         </div>
       )}
     </div>
+  );
+}
+
+// Cristian, 3 dic: crea en GHL un calendario igual que otro (p. ej. «0. Calendar Paula») para otro closer
+function CopiarCalendario({ calendarios, usuarios }: { calendarios: CalendarioGhl[]; usuarios: UsuarioDeGhl[] }) {
+  const { pendiente, error, ejecutar } = useAccion();
+  const [ok, setOk] = useState("");
+  return (
+    <form
+      className="grid gap-2 rounded-lg border border-borde bg-panel-2 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+      onSubmit={sinVaciar((fd) => {
+        setOk("");
+        ejecutar(async () => setOk(((await exigirOk(copiarCalendario(String(fd.get("origen") ?? ""), String(fd.get("nombre") ?? ""), String(fd.get("usuario") ?? "")))) as { ok: string }).ok));
+      })}
+    >
+      <label className="block"><span className="etiqueta-campo">Copiar calendario</span>
+        <select name="origen" required className="campo">{calendarios.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
+      </label>
+      <label className="block"><span className="etiqueta-campo">Nombre del nuevo</span><input name="nombre" required className="campo" placeholder="0. Calendar …" /></label>
+      <label className="block"><span className="etiqueta-campo">Para el usuario</span>
+        <select name="usuario" required className="campo">{usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select>
+      </label>
+      <button className="btn-secundario" disabled={pendiente}>{pendiente ? "Creando…" : "Crear en GHL"}</button>
+      {(error || ok) && <p className={`text-xs sm:col-span-4 ${error ? "text-mal" : "text-ok-texto"}`}>{error || ok}</p>}
+    </form>
   );
 }

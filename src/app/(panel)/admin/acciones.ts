@@ -26,7 +26,7 @@ import { reordenar } from "@/lib/orden-entradas";
 import { tablaValida } from "@/lib/canal";
 import { canalesDe } from "@/lib/canales-datos";
 import { PIPELINE_ETIQUETA } from "@/lib/ghl-leads";
-import { borrarEtiquetaGhl, calendariosGhl, eventosGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
+import { borrarEtiquetaGhl, calendariosGhl, copiarCalendarioGhl, eventosGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
 import { popupValido } from "@/lib/popups";
 import { TEXTOS_ENTRADA, textosCambiados, type ClaveTexto } from "@/lib/mensajes-entrada";
 import { refrescarPantalla } from "@/lib/refrescar";
@@ -760,6 +760,25 @@ export async function buscarEnGhl() {
       calendarios: c.status === "fulfilled" ? c.value : null,
       errores: [u.status === "rejected" ? `Usuarios: ${fallo(u)}` : null, c.status === "rejected" ? `Calendarios: ${fallo(c)}` : null].filter((x): x is string => !!x),
     };
+  });
+}
+
+// Cristian, 3 dic: «Copiar calendario»: crea en GHL un calendario con los ajustes de otro para el usuario elegido
+export async function copiarCalendario(origenId: string, nombre: string, usuarioId: string) {
+  return seguro(async () => {
+    const { proyecto } = await exigir(puedeAdmin);
+    const origen = idGhl(origenId);
+    const usuario = idGhl(usuarioId);
+    const n = nombre.trim().slice(0, 100);
+    if (!origen || !usuario || !n) throw new ErrorUsuario("Elige el calendario a copiar, el usuario y el nombre.");
+    const { data: p } = await db().from("proyectos").select("ghl_token, ghl_location_id").eq("id", proyecto.id).single();
+    if (!p?.ghl_token || !p.ghl_location_id) throw new ErrorUsuario("Primero guarda el token y el id de la subcuenta.");
+    try {
+      const id = await copiarCalendarioGhl({ token: descifrar(p.ghl_token, "el token de GHL"), locationId: p.ghl_location_id, origenId: origen, nombre: n, usuarioId: usuario });
+      return { ok: `Calendario «${n}» creado en GHL: ${id}`, id };
+    } catch (e) {
+      throw new ErrorUsuario(e instanceof Error ? e.message : "No se pudo crear el calendario en GHL.");
+    }
   });
 }
 
