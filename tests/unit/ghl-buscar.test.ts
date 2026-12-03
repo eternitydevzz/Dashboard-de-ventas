@@ -34,6 +34,7 @@ describe("Copiar calendario en GHL", () => {
       const r = [
         { message: ["property isActive should not exist"] },
         { message: ["openHours.must be a valid day of week", "openHours.daysOfTheWeek must be an array"] },
+        { message: ["formSubmitRedirectURL must be a string."] },
       ][n++];
       return r ? new Response(JSON.stringify(r), { status: 422 }) : new Response(JSON.stringify({ calendar: { id: "nuevo" } }), { status: 201 });
     }) as unknown as typeof fetch;
@@ -44,7 +45,7 @@ describe("Copiar calendario en GHL", () => {
     expect(ultimo).not.toHaveProperty("id");
     expect(ultimo).not.toHaveProperty("isActive");
     expect(ultimo).not.toHaveProperty("openHours");
-    expect(ultimo).not.toHaveProperty("formSubmitRedirectURL");
+    expect(ultimo.formSubmitRedirectURL).toBe(""); // GHL lo exige como texto aunque venga vacío
     expect(String(ultimo.slug)).toMatch(/^0-calendar-nathalia-/);
   });
 });
