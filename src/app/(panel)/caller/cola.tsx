@@ -17,13 +17,13 @@ import { conZona } from "@/app/(panel)/perfil/foto-zona";
 import { nombreZona } from "@/lib/zona-persona";
 import { EstrellaLanzamiento } from "@/components/estrellas";
 
-export type LeadCola = Pick<Lead, "id" | "nombre" | "apellido" | "email" | "telefono" | "pais" | "estado_caller" | "llamar_en" | "creado_en" | "respuestas" | "pipeline_id" | "lanzamiento"> & { puntos: number };
+export type LeadCola = Pick<Lead, "id" | "nombre" | "apellido" | "email" | "telefono" | "pais" | "estado_caller" | "llamar_en" | "creado_en" | "respuestas" | "pipeline_id" | "lanzamiento"> & { puntos: number; s?: boolean };
 // Ola 2: llega con las respuestas compactas (lib/cola.ts) y aquí se rehacen
 type LeadEnviado = Omit<LeadCola, "respuestas"> & { r: RespuestasCompactas };
 
 const iniciales = (n: string) => inicialesDe(n) || "?";
 const nombreDe = (l: Pick<LeadCola, "nombre" | "apellido">) => `${l.nombre} ${l.apellido}`.trim() || "Sin nombre";
-const letra = (puntos: number) => nivel(puntos).texto.slice(-1); // «Prioridad A» → «A»
+const letra = (puntos: number, s?: boolean) => nivel(puntos, s).texto.slice(-1); // «Prioridad A» → «A»
 const SIN_CAMBIOS: Record<string, LeadCola> = {};
 
 // R10/C3: cambiar de columna sigue yendo al servidor (aquí solo están los leads de la columna elegida); al menos se
@@ -244,7 +244,7 @@ export function ColaCaller({
                       <div className="truncate">{nombrePais(l.pais)}</div>
                       <div className="truncate whitespace-nowrap text-[11.5px] tabular-nums text-texto-3">{l.telefono ?? "—"}</div>
                     </td>
-                    <td className="px-2 py-2.5 align-top"><Insignia tono={nivel(l.puntos).tono}>{letra(l.puntos)}</Insignia> <span className="text-[11.5px] text-texto-3">{l.puntos}</span></td>
+                    <td className="px-2 py-2.5 align-top"><Insignia tono={nivel(l.puntos, l.s).tono}>{letra(l.puntos, l.s)}</Insignia> <span className="text-[11.5px] text-texto-3">{l.puntos}</span></td>
                     <td className="whitespace-nowrap px-2 py-2.5 align-top tabular-nums">{dia.format(new Date(l.creado_en))}<div className="text-[11.5px] text-texto-3">{hora.format(new Date(l.creado_en))}</div></td>
                   </tr>
                 );
@@ -304,7 +304,7 @@ export function ColaCaller({
                         <span className="h-2 w-2 rounded-full shadow-[0_0_0_1.5px_#fff]" style={{ background: colorEstado(seleccionado.estado_caller) }} />
                         {ETIQUETA_ESTADO_CALLER[seleccionado.estado_caller] ?? seleccionado.estado_caller}
                       </span>
-                      <span className="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[11.5px] font-bold">Prioridad {letra(seleccionado.puntos)} · {seleccionado.puntos} pts{conIA ? " · IA" : ""}</span>
+                      <span className="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[11.5px] font-bold">Prioridad {letra(seleccionado.puntos, seleccionado.s)} · {seleccionado.puntos} pts{conIA ? " · IA" : ""}</span>
                   </div>
                 </div>
               }

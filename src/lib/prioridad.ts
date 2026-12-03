@@ -31,7 +31,9 @@ export function ganaMas2000(respuestas: Respuesta[]): boolean {
   });
 }
 
-export function nivel(p: number): { texto: string; tono: "ok" | "aviso" | "neutro" } {
+// Cristian, 3 dic: «Prioridad S» (de Seguimiento) = ya tuvo cita y no compró; va antes que la A
+export function nivel(p: number, s = false): { texto: string; tono: "ok" | "aviso" | "neutro" | "morado" } {
+  if (s) return { texto: "Prioridad S", tono: "morado" };
   if (p >= PUNTOS_A) return { texto: "Prioridad A", tono: "ok" };
   if (p >= 40) return { texto: "Prioridad B", tono: "aviso" };
   return { texto: "Prioridad C", tono: "neutro" };

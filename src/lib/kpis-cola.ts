@@ -24,3 +24,13 @@ export async function kpisHoyCola(proyectoId: string, personaId: string, desdeIs
   const acts = [...new Map([...mias, ...deLaCola].map((a, i) => [a.id ?? i, { tipo: a.tipo, resultado: a.resultado, lead_id: a.lead_id }])).values()];
   return { acts, citas: new Set([...citasMias, ...citasCola].map((c) => c.id)).size };
 }
+
+// Cristian, 3 dic: «Prioridad S» (de Seguimiento) = leads de la cola que ya tuvieron alguna cita y no tienen venta
+export async function leadsPrioridadS(proyectoId: string, personaId: string, campo: "caller_id" | "closer_id" = "caller_id") {
+  const [citas, ventas] = await Promise.all([
+    todas<{ lead_id: string }>((d, h) => db().from("citas").select(`lead_id, leads!inner(${campo})`).eq("proyecto_id", proyectoId).eq(`leads.${campo}`, personaId).order("id").range(d, h)),
+    todas<{ lead_id: string }>((d, h) => db().from("ventas").select(`lead_id, leads!inner(${campo})`).eq("proyecto_id", proyectoId).eq(`leads.${campo}`, personaId).order("id").range(d, h)),
+  ]);
+  const compraron = new Set(ventas.map((v) => v.lead_id));
+  return new Set(citas.map((c) => c.lead_id).filter((id) => id && !compraron.has(id)));
+}
