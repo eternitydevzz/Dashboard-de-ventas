@@ -127,6 +127,12 @@ export function useFicha(leadId: string) {
 
 export function PanelFicha({ ficha }: { ficha: ReturnType<typeof useFicha> }) {
   const { campos, estado, cambiar, guardar, releer } = ficha;
+  // Cristian, 4 dic: botón «Guardar» al final (Alba rellenaba fichas que no se guardaban); dice si se guardó o no
+  const [aviso, setAviso] = useState<"ok" | "mal" | null>(null);
+  const pulsarGuardar = async () => {
+    setAviso(null);
+    setAviso((await guardar()) ? "ok" : "mal");
+  };
   // El recuadro azul clarito lo pone el lateral entero del guion (Cristian, 7 nov); aquí, los campos en blanco
   return (
     <div className="space-y-2">
@@ -155,13 +161,22 @@ export function PanelFicha({ ficha }: { ficha: ReturnType<typeof useFicha> }) {
             <div key={c.k} className={c.largo ? "col-span-2" : ""}>
               <label htmlFor={id} className="etiqueta-campo">{c.t}</label>
               {c.largo ? (
-                <textarea id={id} rows={2} className="campo resize-y !bg-panel py-1.5" value={campos[c.k] ?? ""} disabled={estado === "cargando"} onChange={(e) => cambiar(c.k, e.target.value)} placeholder={c.k === "conclusion" ? "Resumen del perfil, interés y predisposición de compra…" : ""} />
+                <textarea id={id} rows={2} className="campo resize-y !bg-panel py-1.5" value={campos[c.k] ?? ""} disabled={estado === "cargando"} onChange={(e) => { setAviso(null); cambiar(c.k, e.target.value); }} placeholder={c.k === "conclusion" ? "Resumen del perfil, interés y predisposición de compra…" : ""} />
               ) : (
-                <input id={id} className="campo !bg-panel py-1.5" value={campos[c.k] ?? ""} disabled={estado === "cargando"} onChange={(e) => cambiar(c.k, e.target.value)} />
+                <input id={id} className="campo !bg-panel py-1.5" value={campos[c.k] ?? ""} disabled={estado === "cargando"} onChange={(e) => { setAviso(null); cambiar(c.k, e.target.value); }} />
               )}
             </div>
           );
         })}
+      </div>
+      <div className="flex items-center gap-3 pt-1">
+        <button type="button" className="btn-primario" disabled={estado === "cargando" || estado === "guardando"} onClick={() => void pulsarGuardar()}>
+          {estado === "guardando" ? "Guardando…" : "Guardar"}
+        </button>
+        <span className="text-xs" aria-live="polite">
+          {aviso === "ok" && <span className="inline-flex items-center gap-1 text-ok"><Check className="h-3.5 w-3.5" /> Guardado</span>}
+          {aviso === "mal" && <span className="font-medium text-mal">{estado === "sinLeer" ? "No se pudo cargar la ficha: no se ha guardado. Pulsa «Reintentar» arriba." : "No se ha guardado. Vuelve a pulsar «Guardar»."}</span>}
+        </span>
       </div>
     </div>
   );
