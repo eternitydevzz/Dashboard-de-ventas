@@ -26,7 +26,7 @@ import { reordenar } from "@/lib/orden-entradas";
 import { tablaValida } from "@/lib/canal";
 import { canalesDe } from "@/lib/canales-datos";
 import { PIPELINE_ETIQUETA } from "@/lib/ghl-leads";
-import { borrarEtiquetaGhl, calendarioGhl, calendariosGhl, copiarCalendarioGhl, eventosGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
+import { borrarEtiquetaGhl, calendarioGhl, calendariosGhl, copiarCalendarioGhl, eventosGhl, igualarCalendarioGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
 import { popupValido } from "@/lib/popups";
 import { TEXTOS_ENTRADA, textosCambiados, type ClaveTexto } from "@/lib/mensajes-entrada";
 import { refrescarPantalla } from "@/lib/refrescar";
@@ -775,6 +775,24 @@ export async function buscarEnGhl() {
 }
 
 // Cristian, 3 dic: «Copiar calendario»: crea en GHL un calendario con los ajustes de otro para el usuario elegido
+// Cristian, 4 dic: el destino toma la página de gracias y el margen antes de la cita del origen
+export async function igualarCalendario(origenId: string, destinoId: string) {
+  return seguro(async () => {
+    const { proyecto } = await exigir(puedeAdmin);
+    const origen = idGhl(origenId);
+    const destino = idGhl(destinoId);
+    if (!origen || !destino || origen === destino) throw new ErrorUsuario("Elige dos calendarios distintos.");
+    const { data: p } = await db().from("proyectos").select("ghl_token").eq("id", proyecto.id).single();
+    if (!p?.ghl_token) throw new ErrorUsuario("Primero guarda el token de GHL.");
+    try {
+      const c = await igualarCalendarioGhl({ token: descifrar(p.ghl_token, "el token de GHL"), origenId: origen, destinoId: destino });
+      return { ok: `Ajustes igualados: ${JSON.stringify(c)}` };
+    } catch (e) {
+      throw new ErrorUsuario(e instanceof Error ? e.message : "No se pudo cambiar el calendario en GHL.");
+    }
+  });
+}
+
 export async function copiarCalendario(origenId: string, nombre: string, usuarioId: string) {
   return seguro(async () => {
     const { proyecto } = await exigir(puedeAdmin);
