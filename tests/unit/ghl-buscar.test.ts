@@ -61,7 +61,7 @@ describe("igualarCalendarioGhl (4 dic)", () => {
     const c = await igualarCalendarioGhl({ token: "t", origenId: "ORIGEN", destinoId: "DESTINO", fetchImpl });
     const put = llamadas.find((l) => l.init?.method === "PUT")!;
     expect(put.url).toContain("/calendars/DESTINO");
-    expect(JSON.parse(String(put.init!.body))).toEqual({ formSubmitType: "RedirectURL", formSubmitRedirectURL: "https://x.com/typ", preBuffer: 1, preBufferUnit: "hours" });
-    expect(c.preBuffer).toBe(1);
+    expect(JSON.parse(String(put.init!.body))).toEqual({ formSubmitType: "RedirectURL", formSubmitRedirectURL: "https://x.com/typ", preBuffer: 60, preBufferUnit: "hours" }); // GHL lo lee en minutos
+    expect(c.preBuffer).toBe(60);
   });
 });
