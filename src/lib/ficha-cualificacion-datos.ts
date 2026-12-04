@@ -35,6 +35,26 @@ export async function guardarFichaDe(leadId: string, entrada: unknown): Promise<
   return { cambiado: true };
 }
 
+// Cristian, 4 dic: las notas de las ventanas (estrellas + nota) se guardaban en el historial, pero la pantalla del caller
+// no las enseñaba y el equipo creía que se borraban. Las últimas notas del lead, con quién y cuándo.
+export async function notasDelLead(leadId: string) {
+  const { proyecto } = await leadDeLaFicha(leadId);
+  const { data, error } = await db()
+    .from("actividades")
+    .select("id, tipo, nota, creado_en, perfil_id")
+    .eq("lead_id", leadId)
+    .eq("proyecto_id", proyecto.id)
+    .in("tipo", ["cambio_etapa", "llamada", "nota"])
+    .not("nota", "is", null)
+    .order("creado_en", { ascending: false })
+    .limit(10);
+  if (error) throw new Error(`No se pudieron leer las notas: ${error.message}`);
+  const ids = [...new Set((data ?? []).map((a) => a.perfil_id).filter(Boolean))] as string[];
+  const { data: gente } = ids.length ? await db().from("perfiles").select("id, nombre").in("id", ids) : { data: [] };
+  const nombre = new Map((gente ?? []).map((p) => [p.id as string, p.nombre as string]));
+  return (data ?? []).map((a) => ({ id: a.id as string, nota: a.nota as string, cuando: a.creado_en as string, quien: a.perfil_id ? nombre.get(a.perfil_id) ?? "—" : "Sistema" }));
+}
+
 // Para «Exportar» del CRM (solo jefes): las fichas de los leads marcados, en trozos (la base corta las listas largas)
 export async function fichasDeLeads(ids: string[]): Promise<Record<string, Ficha>> {
   await exigirSeccion("crm");
