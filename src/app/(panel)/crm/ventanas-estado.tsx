@@ -17,9 +17,10 @@ import { etiquetaEstado } from "@/lib/estados-caller";
 // «Llamar luego» pide cuándo con un minicalendario opcional (Cristian, 10 nov; antes, sin fechas por el punto 11).
 // Sin «Link enviado» (desaparece).
 // 1 dic: + las 4 temperaturas de los ☆ (estrellas y nota) y «Agendar manual» (closer elegido + hora libre)
-export type DestinoConVentana = "llamar_luego" | "seguimiento" | "no_interesa" | "frio" | "curioso" | "interesado" | "oportunidad" | "agendado" | "agendar_manual" | "vendido";
-export const CON_VENTANA: readonly string[] = ["llamar_luego", "seguimiento", "no_interesa", "frio", "curioso", "interesado", "oportunidad", "agendado", "agendar_manual", "vendido"];
-const CON_NOTA: readonly string[] = ["llamar_luego", "seguimiento", "no_interesa", "frio", "curioso", "interesado", "oportunidad"];
+export type DestinoConVentana = "wsp_enviado" | "llamar_luego" | "seguimiento" | "no_interesa" | "frio" | "curioso" | "interesado" | "oportunidad" | "agendado" | "agendar_manual" | "vendido";
+// Cristian, 4 dic: «Wsp enviado» también abre ventana, solo con nota (sin estrellas)
+export const CON_VENTANA: readonly string[] = ["wsp_enviado", "llamar_luego", "seguimiento", "no_interesa", "frio", "curioso", "interesado", "oportunidad", "agendado", "agendar_manual", "vendido"];
+const CON_NOTA: readonly string[] = ["wsp_enviado", "llamar_luego", "seguimiento", "no_interesa", "frio", "curioso", "interesado", "oportunidad"];
 
 export function VentanaEstado({
   lead,
@@ -62,9 +63,9 @@ export function VentanaEstado({
     return (
       <Modal titulo={`${lead.nombre} → ${etiquetaEstado(destino)}`} onCerrar={onCerrar}>
         <form className="space-y-3" onSubmit={(e) => { const fd = datos(e); void guardar(() => registrarLlamada(lead.id, destino as Parameters<typeof registrarLlamada>[1], String(fd.get("nota") ?? ""), Number(fd.get("estrellas")), String(fd.get("llamar_en") ?? "") || undefined), `${lead.nombre} → ${etiquetaEstado(destino)}`); }}>
-          <SelectorEstrellas quien="caller" />
+          {destino !== "wsp_enviado" && <SelectorEstrellas quien="caller" />}
           {destino === "llamar_luego" && <MiniCalendario name="llamar_en" />}
-          <label className="block"><span className="etiqueta-campo">Nota (opcional)</span><textarea name="nota" rows={2} className="campo" placeholder={destino === "no_interesa" ? "Por qué no le interesa" : "Lo que te dijo, tal cual"} /></label>
+          <label className="block"><span className="etiqueta-campo">Nota (opcional)</span><textarea name="nota" rows={2} className="campo" placeholder={destino === "no_interesa" ? "Por qué no le interesa" : destino === "wsp_enviado" ? "Qué le mandaste o qué te contestó" : "Lo que te dijo, tal cual"} /></label>
           {boton("Guardar")}
         </form>
       </Modal>
