@@ -1,6 +1,6 @@
 // Cristian, 3 dic 2026: «Buscar en GHL» (Admin → Integraciones GHL): usuarios y calendarios con su id.
 import { describe, expect, it } from "vitest";
-import { calendariosGhl, usuariosGhl } from "@/lib/ghl";
+import { calendariosGhl, igualarCalendarioGhl, usuariosGhl } from "@/lib/ghl";
 
 const responde = (cuerpo: unknown, status = 200) => (async (url: string) => {
   pedidas.push(url);
@@ -47,5 +47,21 @@ describe("Copiar calendario en GHL", () => {
     expect(ultimo).not.toHaveProperty("openHours");
     expect(ultimo.formSubmitRedirectURL).toBe(""); // GHL lo exige como texto aunque venga vacío
     expect(String(ultimo.slug)).toMatch(/^0-calendar-nathalia-/);
+  });
+});
+
+describe("igualarCalendarioGhl (4 dic)", () => {
+  it("manda al destino la página de gracias (con la URL en mayúsculas que pide GHL) y el margen", async () => {
+    const llamadas: { url: string; init?: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      llamadas.push({ url, init });
+      if (!init?.method || init.method === "GET") return new Response(JSON.stringify({ calendar: { formSubmitType: "RedirectURL", formSubmitRedirectUrl: "https://x.com/typ", preBuffer: 1, preBufferUnit: "hours", name: "P" } }));
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    const c = await igualarCalendarioGhl({ token: "t", origenId: "ORIGEN", destinoId: "DESTINO", fetchImpl });
+    const put = llamadas.find((l) => l.init?.method === "PUT")!;
+    expect(put.url).toContain("/calendars/DESTINO");
+    expect(JSON.parse(String(put.init!.body))).toEqual({ formSubmitType: "RedirectURL", formSubmitRedirectURL: "https://x.com/typ", preBuffer: 1, preBufferUnit: "hours" });
+    expect(c.preBuffer).toBe(1);
   });
 });

@@ -5,7 +5,7 @@ import { sinVaciar } from "@/components/sin-vaciar";
 import { PlugZap, Save, Search } from "lucide-react";
 import { useAccion, Mensajes } from "@/components/acciones-lead";
 import { exigirOk } from "@/lib/resultado-cliente";
-import { buscarEnGhl, copiarCalendario, verCalendarioGhl, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
+import { buscarEnGhl, copiarCalendario, igualarCalendario, verCalendarioGhl, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
 import type { CalendarioGhl, UsuarioGhl as UsuarioDeGhl } from "@/lib/ghl";
 
 // Conexión con la API de GHL (token privado + subcuenta). El token nunca vuelve al navegador.
@@ -103,6 +103,7 @@ export function BuscarEnGhl() {
       {error && <p className="text-xs text-mal">{error}</p>}
       {datos?.errores.map((e) => <p key={e} className="text-xs text-mal">{e}</p>)}
       {datos?.calendarios && datos.usuarios && <CopiarCalendario calendarios={datos.calendarios} usuarios={datos.usuarios} />}
+      {datos?.calendarios && <IgualarCalendario calendarios={datos.calendarios} />}
       {datos && (
         <div className="grid gap-4 lg:grid-cols-2">
           {datos.calendarios && (
@@ -176,5 +177,29 @@ function VerAjustes({ id }: { id: string }) {
       {error && <p className="text-xs text-mal">{error}</p>}
       {json && <pre data-ajustes={id} className="mt-1 max-h-80 overflow-auto rounded bg-panel p-2 text-[11px]">{json}</pre>}
     </div>
+  );
+}
+
+// Cristian, 4 dic: un calendario toma de otro la página de gracias y el margen antes de la cita
+function IgualarCalendario({ calendarios }: { calendarios: CalendarioGhl[] }) {
+  const { pendiente, error, ejecutar } = useAccion();
+  const [ok, setOk] = useState("");
+  return (
+    <form
+      className="grid gap-2 rounded-lg border border-borde bg-panel-2 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      onSubmit={sinVaciar((fd) => {
+        setOk("");
+        ejecutar(async () => setOk(((await exigirOk(igualarCalendario(String(fd.get("origen") ?? ""), String(fd.get("destino") ?? "")))) as { ok: string }).ok));
+      })}
+    >
+      <label className="block"><span className="etiqueta-campo">Igualar ajustes (página de gracias y margen) desde</span>
+        <select name="origen" required className="campo">{calendarios.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
+      </label>
+      <label className="block"><span className="etiqueta-campo">al calendario</span>
+        <select name="destino" required className="campo">{calendarios.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
+      </label>
+      <button className="btn-secundario" disabled={pendiente}>{pendiente ? "Guardando…" : "Igualar en GHL"}</button>
+      {(error || ok) && <p className={`text-xs sm:col-span-3 ${error ? "text-mal" : "text-ok-texto"}`}>{error || ok}</p>}
+    </form>
   );
 }

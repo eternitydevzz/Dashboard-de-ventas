@@ -462,6 +462,18 @@ export async function calendarioGhl(o: { token: string; calendarId: string; fetc
   return j.calendar as Json;
 }
 
+// Cristian, 4 dic: «Igualar ajustes»: el destino toma de otro calendario la página de gracias y el margen antes de la cita
+// (lo que la copia del 3 dic dejó distinto en «0. Calendar Nathalia»). PUT /calendars/{id} (calendars.write).
+export async function igualarCalendarioGhl(o: { token: string; origenId: string; destinoId: string; fetchImpl?: Fetch }): Promise<Json> {
+  const f = o.fetchImpl ?? fetch;
+  const c = (await llamar(f, o.token, `/calendars/${encodeURIComponent(o.origenId)}`, "2021-04-15"))?.calendar as Json | undefined;
+  if (!c) throw new Error("GHL no devolvió el calendario de origen.");
+  const cuerpo: Json = { formSubmitType: c.formSubmitType, formSubmitRedirectURL: c.formSubmitRedirectUrl ?? "", preBuffer: c.preBuffer, preBufferUnit: c.preBufferUnit };
+  for (const [k, v] of Object.entries(cuerpo)) if (v === undefined || v === null) delete cuerpo[k];
+  await escribir(f, o.token, "PUT", `/calendars/${encodeURIComponent(o.destinoId)}`, cuerpo, "calendars.write", "2021-04-15");
+  return cuerpo;
+}
+
 // Cristian, 3 dic: «Copiar calendario» (Admin → Integraciones GHL): uno nuevo con los ajustes de otro (duración, horario,
 // avisos…) para otro closer, que queda como único miembro. GET y POST /calendars (calendars.readonly y calendars.write).
 // Los campos que GHL devuelve pero no acepta al crear («property X should not exist») se quitan y se reintenta (máx. 3).
@@ -475,6 +487,8 @@ export async function copiarCalendarioGhl(o: { token: string; locationId: string
   const slug = `${o.nombre.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString(36)}`;
   const cuerpo: Json = { ...resto, locationId: o.locationId, name: o.nombre, slug, widgetSlug: slug, teamMembers: [{ ...primero, userId: o.usuarioId }] };
   for (const k of ["id", "deleted", "createdAt", "updatedAt", "dateAdded", "dateUpdated", "traceId"]) delete cuerpo[k];
+  // 4 dic: GHL lee «formSubmitRedirectUrl» pero al escribir pide «formSubmitRedirectURL» (si no, la página de gracias se pierde)
+  if ("formSubmitRedirectUrl" in cuerpo) { cuerpo.formSubmitRedirectURL = cuerpo.formSubmitRedirectUrl; delete cuerpo.formSubmitRedirectUrl; }
   for (const [k, v] of Object.entries(cuerpo)) if (v === null) delete cuerpo[k]; // GHL devuelve nulos que no acepta al crear
   for (let intento = 0; ; intento++) {
     try {
