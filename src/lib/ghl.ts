@@ -462,6 +462,13 @@ export async function calendarioGhl(o: { token: string; calendarId: string; fetc
   return j.calendar as Json;
 }
 
+// 4 dic, comprobado en «0. Calendar Nathalia»: GHL devuelve preBuffer en su unidad (1 + "hours") pero al escribir lo lee
+// en minutos (mandar 1 + "hours" guardó 0,0166 h = 1 min). Se manda en minutos para que quede igual.
+const MINUTOS: Record<string, number> = { mins: 1, hours: 60, days: 1440 };
+function margenEnMinutos(c: Json) {
+  if (typeof c.preBuffer === "number") c.preBuffer = c.preBuffer * (MINUTOS[String(c.preBufferUnit)] ?? 1);
+}
+
 // Cristian, 4 dic: «Igualar ajustes»: el destino toma de otro calendario la página de gracias y el margen antes de la cita
 // (lo que la copia del 3 dic dejó distinto en «0. Calendar Nathalia»). PUT /calendars/{id} (calendars.write).
 export async function igualarCalendarioGhl(o: { token: string; origenId: string; destinoId: string; fetchImpl?: Fetch }): Promise<Json> {
@@ -470,6 +477,7 @@ export async function igualarCalendarioGhl(o: { token: string; origenId: string;
   if (!c) throw new Error("GHL no devolvió el calendario de origen.");
   const cuerpo: Json = { formSubmitType: c.formSubmitType, formSubmitRedirectURL: c.formSubmitRedirectUrl ?? "", preBuffer: c.preBuffer, preBufferUnit: c.preBufferUnit };
   for (const [k, v] of Object.entries(cuerpo)) if (v === undefined || v === null) delete cuerpo[k];
+  margenEnMinutos(cuerpo);
   await escribir(f, o.token, "PUT", `/calendars/${encodeURIComponent(o.destinoId)}`, cuerpo, "calendars.write", "2021-04-15");
   return cuerpo;
 }
@@ -490,6 +498,7 @@ export async function copiarCalendarioGhl(o: { token: string; locationId: string
   // 4 dic: GHL lee «formSubmitRedirectUrl» pero al escribir pide «formSubmitRedirectURL» (si no, la página de gracias se pierde)
   if ("formSubmitRedirectUrl" in cuerpo) { cuerpo.formSubmitRedirectURL = cuerpo.formSubmitRedirectUrl; delete cuerpo.formSubmitRedirectUrl; }
   for (const [k, v] of Object.entries(cuerpo)) if (v === null) delete cuerpo[k]; // GHL devuelve nulos que no acepta al crear
+  margenEnMinutos(cuerpo);
   for (let intento = 0; ; intento++) {
     try {
       const r = await escribir(f, o.token, "POST", "/calendars/", cuerpo, "calendars.write", "2021-04-15");
