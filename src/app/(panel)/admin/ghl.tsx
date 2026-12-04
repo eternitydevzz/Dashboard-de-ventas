@@ -5,7 +5,7 @@ import { sinVaciar } from "@/components/sin-vaciar";
 import { PlugZap, Save, Search } from "lucide-react";
 import { useAccion, Mensajes } from "@/components/acciones-lead";
 import { exigirOk } from "@/lib/resultado-cliente";
-import { buscarEnGhl, copiarCalendario, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
+import { buscarEnGhl, copiarCalendario, verCalendarioGhl, guardarCalendarioCloser, guardarCalendariosProyecto, guardarConexionGhl, guardarUsuarioGhl, probarConexionGhl } from "./acciones";
 import type { CalendarioGhl, UsuarioGhl as UsuarioDeGhl } from "@/lib/ghl";
 
 // Conexión con la API de GHL (token privado + subcuenta). El token nunca vuelve al navegador.
@@ -114,6 +114,7 @@ export function BuscarEnGhl() {
                     <div className="font-medium">{c.nombre}</div>
                     <div className={id}>{c.id}</div>
                     {c.usuarios.length > 0 && <div className="text-xs text-texto-3">{c.usuarios.map((u) => nombre.get(u) ?? u).join(" · ")}</div>}
+                    <VerAjustes id={c.id} />
                   </li>
                 ))}
               </ul>
@@ -160,5 +161,20 @@ function CopiarCalendario({ calendarios, usuarios }: { calendarios: CalendarioGh
       <button className="btn-secundario" disabled={pendiente}>{pendiente ? "Creando…" : "Crear en GHL"}</button>
       {(error || ok) && <p className={`text-xs sm:col-span-4 ${error ? "text-mal" : "text-ok-texto"}`}>{error || ok}</p>}
     </form>
+  );
+}
+
+// Cristian, 4 dic: los ajustes del calendario tal cual los da GHL (solo lectura), para revisar su horario
+function VerAjustes({ id }: { id: string }) {
+  const { pendiente, error, ejecutar } = useAccion();
+  const [json, setJson] = useState("");
+  return (
+    <div className="mt-1">
+      <button type="button" className="text-xs text-texto-2 underline" disabled={pendiente} onClick={() => ejecutar(async () => setJson(JSON.stringify(((await exigirOk(verCalendarioGhl(id))) as { calendario: unknown }).calendario, null, 2)))}>
+        {pendiente ? "Leyendo…" : "Ver ajustes"}
+      </button>
+      {error && <p className="text-xs text-mal">{error}</p>}
+      {json && <pre data-ajustes={id} className="mt-1 max-h-80 overflow-auto rounded bg-panel p-2 text-[11px]">{json}</pre>}
+    </div>
   );
 }
