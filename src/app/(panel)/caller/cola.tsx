@@ -8,6 +8,7 @@ import { ETIQUETA_ESTADO_CALLER, fechaHora, iniciales as inicialesDe, nombrePais
 import { nivel } from "@/lib/prioridad";
 import { Insignia, Vacio } from "@/components/ui";
 import { AccionesLead } from "@/components/acciones-lead";
+import { NotasLead } from "./notas-lead";
 import type { Guion } from "@/lib/guiones";
 import type { GrupoRegalos } from "@/lib/regalos";
 import type { Lead, Producto, Proyecto, Rol } from "@/lib/tipos";
@@ -309,6 +310,8 @@ export function ColaCaller({
                 </div>
               }
             />
+            {/* shortcut: se relee al cambiar de columna o de «llamar el»; si se guarda dos veces el mismo resultado, hasta cambiar de lead */}
+            <NotasLead leadId={seleccionado.id} clave={`${seleccionado.estado_caller}:${seleccionado.llamar_en ?? ""}`} fecha={(iso) => `${dia.format(new Date(iso))}, ${hora.format(new Date(iso))}`} />
             <section className="tarjeta px-4 py-4 sm:px-5">
               <h3 className="mb-3.5 text-[15px] font-semibold">Lo que respondió en el formulario</h3>
               {seleccionado.respuestas.length === 0 ? (

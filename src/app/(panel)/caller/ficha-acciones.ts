@@ -1,7 +1,12 @@
 "use server";
 
 import { seguro } from "@/lib/resultado";
-import { fichasDeLeads, guardarFichaDe, leerFichaDe } from "@/lib/ficha-cualificacion-datos";
+import { fichasDeLeads, guardarFichaDe, leerFichaDe, notasDelLead } from "@/lib/ficha-cualificacion-datos";
+
+// Cristian, 4 dic: las notas del historial del lead, para verlas en «Mis leads»
+export async function leerNotas(leadId: string) {
+  return seguro(() => notasDelLead(leadId));
+}
 
 // C6 (plan Callers, 7 nov): la ficha se pide solo para el lead elegido, al abrir su guion (no viaja con la cola)
 export async function leerFicha(leadId: string) {
