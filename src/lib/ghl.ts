@@ -455,6 +455,13 @@ export function nuevoEstado(actual: string, deGhl: ReturnType<typeof estadoDesde
   return deGhl;
 }
 
+// Cristian, 4 dic: «Ver ajustes» en Buscar en GHL (solo lectura): el calendario tal cual lo devuelve GHL, para ver su horario
+export async function calendarioGhl(o: { token: string; calendarId: string; fetchImpl?: Fetch }): Promise<Json> {
+  const j = await llamar(o.fetchImpl ?? fetch, o.token, `/calendars/${encodeURIComponent(o.calendarId)}`, "2021-04-15");
+  if (!j?.calendar) throw new Error("GHL no devolvió el calendario.");
+  return j.calendar as Json;
+}
+
 // Cristian, 3 dic: «Copiar calendario» (Admin → Integraciones GHL): uno nuevo con los ajustes de otro (duración, horario,
 // avisos…) para otro closer, que queda como único miembro. GET y POST /calendars (calendars.readonly y calendars.write).
 // Los campos que GHL devuelve pero no acepta al crear («property X should not exist») se quitan y se reintenta (máx. 3).

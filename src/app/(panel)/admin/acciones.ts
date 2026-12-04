@@ -26,7 +26,7 @@ import { reordenar } from "@/lib/orden-entradas";
 import { tablaValida } from "@/lib/canal";
 import { canalesDe } from "@/lib/canales-datos";
 import { PIPELINE_ETIQUETA } from "@/lib/ghl-leads";
-import { borrarEtiquetaGhl, calendariosGhl, copiarCalendarioGhl, eventosGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
+import { borrarEtiquetaGhl, calendarioGhl, calendariosGhl, copiarCalendarioGhl, eventosGhl, renombrarEtiquetaGhl, usuariosGhl } from "@/lib/ghl";
 import { popupValido } from "@/lib/popups";
 import { TEXTOS_ENTRADA, textosCambiados, type ClaveTexto } from "@/lib/mensajes-entrada";
 import { refrescarPantalla } from "@/lib/refrescar";
@@ -747,6 +747,17 @@ export async function guardarCalendarioCloser(perfilId: string, calendarId: stri
 }
 
 // Cristian, 3 dic: «Buscar en GHL». Cada lista por separado: si GHL no deja leer una (permiso), la otra sale igual.
+// Cristian, 4 dic: ver un calendario de GHL tal cual (solo lectura), para revisar su horario
+export async function verCalendarioGhl(calendarId: string) {
+  return seguro(async () => {
+    const { proyecto } = await exigir(puedeAdmin);
+    if (!/^\w{5,40}$/.test(calendarId)) throw new ErrorUsuario("Id de calendario no válido.");
+    const { data: p } = await db().from("proyectos").select("ghl_token").eq("id", proyecto.id).single();
+    if (!p?.ghl_token) throw new ErrorUsuario("Primero guarda el token de GHL.");
+    return { calendario: await calendarioGhl({ token: descifrar(p.ghl_token, "el token de GHL"), calendarId }) };
+  });
+}
+
 export async function buscarEnGhl() {
   return seguro(async () => {
     const { proyecto } = await exigir(puedeAdmin);
